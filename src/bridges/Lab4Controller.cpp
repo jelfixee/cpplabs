@@ -144,6 +144,7 @@ Lab4Controller::Lab4Controller(QObject *parent)
 }
 
 int Lab4Controller::result() const { return m_result; }
+QVariantMap Lab4Controller::radixValues() const { return m_radixValues; }
 QVariantMap Lab4Controller::breakdown() const { return m_breakdown; }
 QAbstractItemModel *Lab4Controller::breakdownModel()
 {
@@ -181,6 +182,8 @@ QString Lab4Controller::validateAscii(QString input) const
 void Lab4Controller::computeHexWidth()
 {
     setResult(HexWidthAlgo::hexWidth());
+    m_radixValues = HexWidthAlgo::radixValues();
+    emit resultChanged();
 }
 
 void Lab4Controller::analyzeFloat(QString input)

@@ -70,19 +70,59 @@ QString ValidatorService::validateExpression(const QString &expression) const
 
 QString ValidatorService::validateFunction(const QString &expression, double variableValue) const
 {
+    return validateFunctionVariable(expression, QStringLiteral("x"), variableValue);
+}
+
+QString ValidatorService::validateFunctionVariable(const QString &expression,
+                                                   const QString &variableName,
+                                                   double variableValue) const
+{
     const QString emptyError = validateNotEmpty(expression);
     if (!emptyError.isEmpty()) {
         return QStringLiteral("Expression must not be empty");
     }
 
     QVariantMap vars;
-    vars.insert(QStringLiteral("x"), variableValue);
+    vars.insert(variableName.trimmed(), variableValue);
 
     bool ok = false;
     QString error;
     m_parser->eval(expression, vars, ok, error);
     if (!ok) {
         return error.isEmpty() ? QStringLiteral("Invalid expression") : error;
+    }
+    return {};
+}
+
+QString ValidatorService::validateExpressionVariables(const QString &expression,
+                                                       const QVariantMap &variables) const
+{
+    const QString emptyError = validateNotEmpty(expression);
+    if (!emptyError.isEmpty()) {
+        return QStringLiteral("Expression must not be empty");
+    }
+
+    bool ok = false;
+    QString error;
+    m_parser->eval(expression, variables, ok, error);
+    if (!ok) {
+        return error.isEmpty() ? QStringLiteral("Invalid expression") : error;
+    }
+    return {};
+}
+
+QString ValidatorService::validateNumberExpression(const QString &value) const
+{
+    const QString trimmed = value.trimmed();
+    if (trimmed.isEmpty()) {
+        return QStringLiteral("Value must not be empty");
+    }
+
+    bool ok = false;
+    QString error;
+    m_parser->eval(trimmed, QVariantMap{}, ok, error);
+    if (!ok) {
+        return error.isEmpty() ? QStringLiteral("Value must be a valid number expression") : error;
     }
     return {};
 }

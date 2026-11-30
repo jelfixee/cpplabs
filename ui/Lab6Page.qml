@@ -22,6 +22,7 @@ Page {
     property real xMax: controller.b
     property real yMin: -1.5
     property real yMax: 1.5
+    property string boundsError: ""
 
     background: Rectangle { color: "#1e1f22" }
 
@@ -44,17 +45,18 @@ Page {
         stepQuantField.text = payload.stepQuant !== undefined ? String(payload.stepQuant) : "0.2"
         const m = payload.method !== undefined ? String(payload.method) : "kotelnikov"
         methodCombo.currentIndex = m.indexOf("spline") >= 0 || m.indexOf("сплайн") >= 0 ? 1 : 0
-        syncController()
-        controller.compute()
+        if (syncController().length === 0)
+            controller.compute()
     }
 
     function syncController() {
         controller.funcExpr = exprField.text
-        controller.a = parseFloat(aField.text)
-        controller.b = parseFloat(bField.text)
+        // Границы могут быть выражениями с константами pi и e.
+        root.boundsError = controller.setBounds(aField.text, bField.text)
         controller.freq = parseFloat(freqField.text)
         controller.stepQuant = parseFloat(stepQuantField.text)
         controller.setMethod(methodCombo.currentIndex === 1 ? "splines" : "kotelnikov")
+        return root.boundsError
     }
 
     function compute() {
@@ -64,7 +66,7 @@ Page {
         const ok4 = freqField.validate()
         const ok5 = stepQuantField.validate()
         if (!ok1 || !ok2 || !ok3 || !ok4 || !ok5) return
-        syncController()
+        if (syncController().length > 0) return
         controller.compute()
     }
 
@@ -162,7 +164,7 @@ Page {
         PresetBar {
             id: presetBar
             Layout.fillWidth: true
-            labId: "lab6"
+            labId: methodCombo.currentIndex === 1 ? "lab6_splines" : "lab6"
             currentPayload: ({
                 expression: exprField.text,
                 a: aField.text,
@@ -259,7 +261,7 @@ Page {
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
-            visible: controller.busy || controller.errorText.length > 0
+            visible: controller.busy || controller.errorText.length > 0 || root.boundsError.length > 0
 
             BusyIndicator {
                 running: controller.busy
@@ -270,8 +272,8 @@ Page {
 
             Label {
                 Layout.fillWidth: true
-                visible: controller.errorText.length > 0
-                text: controller.errorText
+                visible: controller.errorText.length > 0 || root.boundsError.length > 0
+                text: controller.errorText.length > 0 ? controller.errorText : root.boundsError
                 color: "#e57373"
                 wrapMode: Text.Wrap
             }
@@ -285,6 +287,10 @@ Page {
             Label { text: "Max |Δ|: " + controller.maxDelta.toFixed(6); color: "#cfd2da"; font.pixelSize: 13 }
             Label { text: "Теор. max квант.: " + controller.theorMaxDelta.toFixed(6); color: "#9e9e9e"; font.pixelSize: 13 }
             Item { Layout.fillWidth: true }
+            Button {
+                text: "Сбросить масштаб"
+                onClicked: chart.zoomReset()
+            }
         }
 
         SplitView {

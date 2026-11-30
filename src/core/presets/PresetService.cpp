@@ -7,12 +7,14 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QUuid>
 
 PresetService::PresetService(QObject *parent)
     : QObject(parent)
 {
     ensureUserPresetsFile();
+    mergeDefaultPresets();
 }
 
 QString PresetService::userPresetsPath() const
@@ -52,6 +54,47 @@ bool PresetService::ensureUserPresetsFile() const
     }
     out.write(data);
     return true;
+}
+
+void PresetService::mergeDefaultPresets()
+{
+    QFile defaultFile(QStringLiteral(":/resources/presets.json"));
+    if (!defaultFile.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const QJsonDocument defaults = QJsonDocument::fromJson(defaultFile.readAll());
+    if (!defaults.isObject()) {
+        return;
+    }
+
+    QVariantMap all = readAll();
+    bool changed = false;
+    const QVariantMap defaultMap = defaults.object().toVariantMap();
+    for (auto labIt = defaultMap.constBegin(); labIt != defaultMap.constEnd(); ++labIt) {
+        const QVariantList defaultPresets = labIt.value().toList();
+        QVariantList userPresets = all.value(labIt.key()).toList();
+
+        QStringList knownIds;
+        for (const QVariant &item : userPresets) {
+            knownIds.append(item.toMap().value(QStringLiteral("id")).toString());
+        }
+
+        for (const QVariant &item : defaultPresets) {
+            const QVariantMap preset = item.toMap();
+            const QString id = preset.value(QStringLiteral("id")).toString();
+            if (id.isEmpty() || knownIds.contains(id)) {
+                continue;
+            }
+            userPresets.append(preset);
+            knownIds.append(id);
+            changed = true;
+        }
+        all.insert(labIt.key(), userPresets);
+    }
+
+    if (changed) {
+        writeAll(all);
+    }
 }
 
 QVariantMap PresetService::readAll() const

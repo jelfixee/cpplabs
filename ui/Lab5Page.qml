@@ -28,10 +28,28 @@ Page {
         controller.build(signField.text, intField.text, fractField.text)
     }
 
+    function applyPayload(payload) {
+        const value = payload.decimal !== undefined
+                      ? String(payload.decimal)
+                      : (payload.value !== undefined ? String(payload.value) : "0.1")
+        manualMode.checked = false
+        parseMode.checked = true
+        decimalField.text = value
+        decimalField.validate()
+        controller.parse(decimalField.text)
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
         spacing: 12
+
+        PresetBar {
+            Layout.fillWidth: true
+            labId: "lab5"
+            currentPayload: ({ decimal: decimalField.text })
+            onPresetLoaded: function(payload) { root.applyPayload(payload) }
+        }
 
         RowLayout {
             Layout.fillWidth: true
@@ -157,15 +175,15 @@ Page {
 
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 100
+            Layout.preferredHeight: 132
             color: "#27292e"
             border.color: "#3a3d44"
             radius: 4
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 10
-                spacing: 6
+                anchors.margins: 8
+                spacing: 4
 
                 Label {
                     text: "64 бита IEEE-754 double: знак (1) | экспонента (11) | мантисса (52)"
@@ -174,20 +192,49 @@ Page {
                     Layout.fillWidth: true
                 }
 
-                ScrollView {
+                Label {
+                    id: bitsLabel
+                    objectName: "bitsLabel"
+                    Layout.fillWidth: true
+                    text: controller.bitsString.length > 0 ? controller.bitsString : "—"
+                    font.family: "monospace"
+                    font.pixelSize: 11
+                    color: "#a5d6a7"
+                    elide: Text.ElideRight
+                }
+
+                Flickable {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    contentWidth: bitsRow.implicitWidth
+                    contentHeight: 28
                     clip: true
 
-                    Label {
-                        id: bitsLabel
-                        objectName: "bitsLabel"
-                        text: controller.bitsString.length > 0 ? controller.bitsString : "—"
-                        font.family: "monospace"
-                        font.pixelSize: 14
-                        color: "#a5d6a7"
-                        wrapMode: Text.WrapAnywhere
-                        width: parent.width
+                    Row {
+                        id: bitsRow
+                        objectName: "doubleBitsRow"
+                        spacing: 2
+
+                        Repeater {
+                            model: 64
+                            delegate: Rectangle {
+                                width: 18
+                                height: 26
+                                color: index === 0 ? "#5d2e2e" : (index <= 11 ? "#2c4a34" : "#294056")
+                                border.color: "#4a4e57"
+                                border.width: 1
+                                radius: 2
+
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: controller.bitsString.length === 64
+                                          ? controller.bitsString.charAt(index) : ""
+                                    color: "#f5f5f5"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -20,9 +20,7 @@ Page {
         onTestPointsChanged: root.fillTestPoints()
     }
 
-    background: Rectangle {
-        color: "#1e1f22"
-    }
+    background: Rectangle { color: "#1e1f22" }
 
     header: Label {
         text: root.title
@@ -35,9 +33,8 @@ Page {
         series.clear()
         for (let i = 0; i < points.length; ++i) {
             const p = points[i]
-            if (typeof p.x === "number" && typeof p.y === "number") {
+            if (typeof p.x === "number" && typeof p.y === "number")
                 series.append(p.x, p.y)
-            }
         }
     }
 
@@ -52,8 +49,25 @@ Page {
         }
     }
 
+    function computePiecewise(samples) {
+        controller.expr1 = expr1Field.text
+        controller.expr2 = expr2Field.text
+        controller.expr3 = expr3Field.text
+        controller.computePiecewise(samples)
+    }
+
+    function analyzeName() {
+        controller.fullName = nameField.text
+        controller.searchLetter1 = letter1Field.text
+        controller.searchLetter2 = letter2Field.text
+        controller.analyzeName()
+    }
+
     function applyPiecewisePreset(payload) {
-        controller.computePiecewise(payload.samples !== undefined ? Number(payload.samples) : 100)
+        if (payload.f1 !== undefined) expr1Field.text = String(payload.f1)
+        if (payload.f2 !== undefined) expr2Field.text = String(payload.f2)
+        if (payload.f3 !== undefined) expr3Field.text = String(payload.f3)
+        root.computePiecewise(payload.samples !== undefined ? Number(payload.samples) : 100)
     }
 
     function applyNamePreset(payload) {
@@ -65,13 +79,19 @@ Page {
             const middle = payload.middleName !== undefined ? String(payload.middleName) : ""
             nameField.text = [last, first, middle].filter(function(p) { return p.length > 0 }).join(" ")
         }
-        controller.analyzeName()
+        if (payload.letter1 !== undefined) letter1Field.text = String(payload.letter1)
+        if (payload.letter2 !== undefined) letter2Field.text = String(payload.letter2)
+        root.analyzeName()
     }
 
     Component.onCompleted: {
-        controller.computePiecewise(100)
-        controller.analyzeName()
-        root.fillTestPoints()
+        expr1Field.text = controller.expr1
+        expr2Field.text = controller.expr2
+        expr3Field.text = controller.expr3
+        letter1Field.text = controller.searchLetter1
+        letter2Field.text = controller.searchLetter2
+        root.computePiecewise(100)
+        root.analyzeName()
     }
 
     ColumnLayout {
@@ -95,19 +115,50 @@ Page {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 12
+                spacing: 10
 
                 PresetBar {
                     Layout.fillWidth: true
-                    labId: "lab3"
-                    currentPayload: ({ mode: "piecewise", samples: 100 })
-                    onPresetLoaded: function(payload) {
-                        if (payload.mode === "name" || payload.fullName !== undefined || payload.lastName !== undefined) {
-                            tabBar.currentIndex = 1
-                            root.applyNamePreset(payload)
-                        } else {
-                            root.applyPiecewisePreset(payload)
-                        }
+                    labId: "lab3_1"
+                    currentPayload: ({
+                        f1: expr1Field.text,
+                        f2: expr2Field.text,
+                        f3: expr3Field.text,
+                        samples: 100
+                    })
+                    onPresetLoaded: function(payload) { root.applyPiecewisePreset(payload) }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 4
+                    columnSpacing: 8
+                    rowSpacing: 4
+
+                    Label { text: "f1(x):"; color: "#d0d0d0" }
+                    ValidatedTextField {
+                        id: expr1Field
+                        Layout.fillWidth: true
+                        text: ""
+                        placeholderText: "[-2π, -π)"
+                        validatorCallback: function(text) { return controller.validatePiecewiseExpression(text) }
+                    }
+                    Label { text: "f2(x):"; color: "#d0d0d0" }
+                    ValidatedTextField {
+                        id: expr2Field
+                        Layout.fillWidth: true
+                        text: ""
+                        placeholderText: "[-π, π)"
+                        validatorCallback: function(text) { return controller.validatePiecewiseExpression(text) }
+                    }
+                    Label { text: "f3(x):"; color: "#d0d0d0" }
+                    ValidatedTextField {
+                        id: expr3Field
+                        Layout.fillWidth: true
+                        Layout.columnSpan: 3
+                        text: ""
+                        placeholderText: "[π, 2π]"
+                        validatorCallback: function(text) { return controller.validatePiecewiseExpression(text) }
                     }
                 }
 
@@ -116,16 +167,24 @@ Page {
                     spacing: 12
 
                     Label {
-                        text: "f(x) задана на [-2π, 2π] с разрывами между участками"
-                        color: "#e0e0e0"
-                        Layout.fillWidth: true
+                        objectName: "piecewiseErrorLabel"
+                        visible: controller.piecewiseError.length > 0
+                        text: controller.piecewiseError
+                        color: "#e57373"
+                        font.pixelSize: 12
                         wrapMode: Text.Wrap
+                        Layout.fillWidth: true
                     }
 
                     Button {
                         objectName: "computePiecewiseButton"
                         text: "Вычислить"
-                        onClicked: controller.computePiecewise(100)
+                        onClicked: root.computePiecewise(100)
+                    }
+
+                    Button {
+                        text: "Сбросить масштаб"
+                        onClicked: piecewiseChart.zoomReset()
                     }
                 }
 
@@ -134,7 +193,7 @@ Page {
                     objectName: "piecewiseChart"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.minimumHeight: 260
+                    Layout.minimumHeight: 240
                     antialiasing: true
                     title: "Кусочно-заданная функция"
                     titleColor: "#e0e0e0"
@@ -203,7 +262,7 @@ Page {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 180
+                    Layout.preferredHeight: 150
                     color: "#27292e"
                     border.color: "#3a3d44"
                     radius: 4
@@ -235,15 +294,15 @@ Page {
                             model: ListModel { id: testPointsModel }
                             delegate: Rectangle {
                                 width: testPointsView.width
-                                height: 28
+                                height: 26
                                 color: index % 2 === 0 ? "#2b2d33" : "#27292e"
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 4
                                     anchors.rightMargin: 4
                                     spacing: 8
-                                    Label { text: model.xText; color: "#e0e0e0"; Layout.preferredWidth: 140 }
-                                    Label { text: model.yText; color: "#e0e0e0"; Layout.fillWidth: true }
+                                    Label { text: model.xText; color: "#e0e0e0"; Layout.preferredWidth: 140; font.pixelSize: 11 }
+                                    Label { text: model.yText; color: "#e0e0e0"; Layout.fillWidth: true; font.pixelSize: 11 }
                                 }
                             }
                         }
@@ -254,20 +313,17 @@ Page {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 12
+                spacing: 10
 
                 PresetBar {
                     Layout.fillWidth: true
-                    labId: "lab3"
-                    currentPayload: ({ mode: "name", fullName: nameField.text })
-                    onPresetLoaded: function(payload) {
-                        if (payload.mode === "piecewise" && payload.fullName === undefined && payload.lastName === undefined) {
-                            tabBar.currentIndex = 0
-                            root.applyPiecewisePreset(payload)
-                        } else {
-                            root.applyNamePreset(payload)
-                        }
-                    }
+                    labId: "lab3_2"
+                    currentPayload: ({
+                        fullName: nameField.text,
+                        letter1: letter1Field.text,
+                        letter2: letter2Field.text
+                    })
+                    onPresetLoaded: function(payload) { root.applyNamePreset(payload) }
                 }
 
                 RowLayout {
@@ -280,14 +336,36 @@ Page {
                         Layout.fillWidth: true
                         text: "Макаров Владислав Алексеевич"
                         placeholderText: "Введите ФИО"
-                        onAccepted: controller.analyzeName()
+                        onAccepted: root.analyzeName()
+                    }
+
+                    TextField {
+                        id: letter1Field
+                        objectName: "letter1Field"
+                        Layout.preferredWidth: 60
+                        text: "а"
+                        maximumLength: 1
+                        placeholderText: "буква 1"
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Первая искомая буква"
+                    }
+
+                    TextField {
+                        id: letter2Field
+                        objectName: "letter2Field"
+                        Layout.preferredWidth: 60
+                        text: "ю"
+                        maximumLength: 1
+                        placeholderText: "буква 2"
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Вторая искомая буква"
                     }
 
                     Button {
                         id: analyzeButton
                         objectName: "analyzeButton"
                         text: "Анализировать"
-                        onClicked: controller.analyzeName()
+                        onClicked: root.analyzeName()
                     }
                 }
 
@@ -302,42 +380,94 @@ Page {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
+                    Layout.preferredHeight: 150
                     color: "#27292e"
                     border.color: "#3a3d44"
                     radius: 4
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 16
-                        spacing: 12
+                        anchors.margins: 12
+                        spacing: 6
 
-                        Label { text: "Результаты анализа"; font.bold: true; font.pixelSize: 16; color: "#e0e0e0" }
+                        Label { text: "Результаты анализа"; font.bold: true; font.pixelSize: 15; color: "#e0e0e0" }
 
                         Label {
                             objectName: "initialsLabel"
                             text: "Инициалы: " + (controller.initials.length > 0 ? controller.initials : "—")
                             color: "#e0e0e0"
-                            font.pixelSize: 14
+                            font.pixelSize: 13
                         }
 
                         Label {
                             objectName: "aIndexesLabel"
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
-                            text: "Индексы 'а'/'А': " + (controller.aIndexes.length > 0 ? controller.aIndexes.join(", ") : "не найдено")
+                            text: "Индексы '" + letter1Field.text + "': " +
+                                  (controller.letter1Indexes.length > 0 ? controller.letter1Indexes.join(", ") : "не найдено")
                             color: "#e0e0e0"
-                            font.pixelSize: 14
+                            font.pixelSize: 13
                         }
 
                         Label {
                             objectName: "hasYuLabel"
-                            text: "Содержит 'ю'/'Ю': " + (controller.hasYu ? "да" : "нет")
+                            text: "Индексы '" + letter2Field.text + "': " +
+                                  (controller.letter2Indexes.length > 0 ? controller.letter2Indexes.join(", ") : "не найдено")
                             color: "#e0e0e0"
-                            font.pixelSize: 14
+                            font.pixelSize: 13
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 230
+                    color: "#27292e"
+                    border.color: "#3a3d44"
+                    radius: 4
+                    clip: true
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 4
+
+                        Label {
+                            text: "Блок-схема анализа ФИО"
+                            font.bold: true
+                            font.pixelSize: 13
+                            color: "#e0e0e0"
                         }
 
-                        Item { Layout.fillHeight: true }
+                        Flickable {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            contentWidth: nameFlow.implicitWidth
+                            contentHeight: nameFlow.implicitHeight
+                            clip: true
+
+                            ColumnLayout {
+                                id: nameFlow
+                                spacing: 2
+                                width: 280
+
+                                FlowBox { caption: "Ввод ФИО"; boxColor: "#455a64"; Layout.alignment: Qt.AlignHCenter }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: "#78909c" }
+                                FlowBox { caption: "Разбить на слова по пробелам"; Layout.alignment: Qt.AlignHCenter }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: "#78909c" }
+                                FlowBox { caption: "Взять первые буквы → инициалы"; Layout.alignment: Qt.AlignHCenter }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: "#78909c" }
+                                FlowBox {
+                                    caption: "Поиск букв '" + letter1Field.text + "' и '" + letter2Field.text + "'"
+                                    decision: true
+                                    boxColor: "#6d4c41"
+                                    Layout.alignment: Qt.AlignHCenter
+                                }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: "#78909c" }
+                                FlowBox { caption: "Вывести индексы и признак"; boxColor: "#2e7d32"; Layout.alignment: Qt.AlignHCenter }
+                            }
+                        }
                     }
                 }
             }

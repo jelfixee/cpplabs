@@ -7,12 +7,19 @@ import QuickQanava as Qan
 Page {
     id: root
 
-    title: "ЛР7 — Анализ текста и дерево Хаффмана"
+    title: "ЛР7 — Анализ текста и деревья кодирования"
 
     Lab7Controller {
         id: controller
         objectName: "lab7Controller"
         onAnalysisFinished: root.rebuildGraph()
+    }
+
+    Component {
+        id: treePageComponent
+        Lab7TreePage {
+            labController: controller
+        }
     }
 
     background: Rectangle { color: "#1e1f22" }
@@ -49,6 +56,7 @@ Page {
         controller.buildGraph(huffmanGraph)
         controller.applyLayout(treeLayout)
         graphView.fitContentInView()
+        methodCombo.currentIndex = controller.method === "shannon" ? 1 : 0
     }
 
     ColumnLayout {
@@ -68,10 +76,7 @@ Page {
             Layout.fillWidth: true
             spacing: 8
 
-            Label {
-                text: "Текст:"
-                color: "#d0d0d0"
-            }
+            Label { text: "Текст:"; color: "#d0d0d0" }
 
             Button {
                 text: "Загрузить файл..."
@@ -85,12 +90,28 @@ Page {
                 onClicked: root.analyze()
             }
 
+            Label { text: "Метод:"; color: "#d0d0d0" }
+
+            ComboBox {
+                id: methodCombo
+                Layout.preferredWidth: 230
+                model: ["Хаффман (снизу вверх)", "Шеннон–Фано (сверху вниз)"]
+                onActivated: function(index) {
+                    controller.setMethod(index === 1 ? "shannon" : "huffman")
+                }
+            }
+
+            Button {
+                text: "Открыть диаграмму"
+                onClicked: StackView.view.push(treePageComponent)
+            }
+
             Item { Layout.fillWidth: true }
 
             Label {
                 text: "Символов: " + controller.symbolCount +
                       "  |  Слов: " + controller.wordCount +
-                      "  |  Узлов дерева: " + controller.nodeCount
+                      "  |  Узлов: " + controller.nodeCount
                 color: "#9e9e9e"
                 font.pixelSize: 12
             }
@@ -99,7 +120,7 @@ Page {
         TextArea {
             id: textArea
             Layout.fillWidth: true
-            Layout.preferredHeight: 90
+            Layout.preferredHeight: 80
             Layout.minimumHeight: 60
             placeholderText: "Введите текст или загрузите файл..."
             wrapMode: Text.WrapAnywhere
@@ -116,7 +137,7 @@ Page {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 12
             visible: controller.busy || controller.errorText.length > 0
 
             BusyIndicator {
@@ -134,13 +155,40 @@ Page {
             }
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 14
+
+            Label {
+                text: "Энтропия H = " + controller.entropy.toFixed(3) + " бит/символ"
+                color: "#4fc3f7"
+                font.pixelSize: 13
+                font.bold: true
+            }
+            Label {
+                text: "Средняя длина: Хаффман " + controller.huffmanAvgLength.toFixed(3) +
+                      " | Шеннон–Фано " + controller.shannonAvgLength.toFixed(3)
+                color: "#cfd2da"
+                font.pixelSize: 13
+            }
+            Item { Layout.fillWidth: true }
+        }
+
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: controller.comparisonText
+            color: "#9e9e9e"
+            font.pixelSize: 11
+        }
+
         SplitView {
             Layout.fillWidth: true
             Layout.fillHeight: true
             orientation: Qt.Horizontal
 
             Rectangle {
-                SplitView.preferredWidth: 430
+                SplitView.preferredWidth: 440
                 SplitView.minimumWidth: 260
                 color: "#27292e"
                 border.color: "#3a3d44"
@@ -153,7 +201,7 @@ Page {
                     spacing: 4
 
                     Label {
-                        text: "Частоты символов (" + controller.symbolCount + ")"
+                        text: "Частоты и коды (" + controller.symbolCount + ")"
                         color: "#d0d0d0"
                         font.bold: true
                         font.pixelSize: 13
@@ -184,15 +232,13 @@ Page {
                         id: charTable
                         objectName: "charTable"
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 170
-                        Layout.minimumHeight: 100
+                        Layout.preferredHeight: 130
+                        Layout.minimumHeight: 80
                         clip: true
                         model: controller.charFreqModel
 
                         columnWidthProvider: function(column) {
-                            return column === 0 ? 60 :
-                                   column === 1 ? 80 :
-                                   column === 2 ? 90 : 100
+                            return column === 0 ? 60 : column === 1 ? 80 : column === 2 ? 90 : 100
                         }
 
                         delegate: Rectangle {
@@ -208,8 +254,50 @@ Page {
                                 anchors.leftMargin: 6
                                 verticalAlignment: Text.AlignVCenter
                                 text: display !== undefined ? String(display) : ""
-                                color: "#e0e0e0"
+                                color: column === 3 ? "#a5d6a7" : "#e0e0e0"
                                 font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    Label {
+                        text: "Сравнение кодов"
+                        color: "#d0d0d0"
+                        font.bold: true
+                        font.pixelSize: 13
+                        Layout.topMargin: 4
+                    }
+
+                    TableView {
+                        id: codesTable
+                        objectName: "codesTable"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 110
+                        Layout.minimumHeight: 70
+                        clip: true
+                        model: controller.codesModel
+
+                        columnWidthProvider: function(column) {
+                            return column === 0 ? 60 : column === 1 ? 100 : column === 2 ? 120 : 90
+                        }
+
+                        delegate: Rectangle {
+                            required property int row
+                            required property int column
+                            required property var display
+
+                            implicitHeight: 22
+                            color: row % 2 === 0 ? "#2b2d33" : "#27292e"
+                            border.color: "#3a3d44"
+                            Label {
+                                anchors.fill: parent
+                                anchors.leftMargin: 6
+                                verticalAlignment: Text.AlignVCenter
+                                text: display !== undefined ? String(display) : ""
+                                color: column === 1 ? "#81d4fa" : (column === 2 ? "#ffcc80" : "#e0e0e0")
+                                font.pixelSize: 11
+                                font.family: column === 1 || column === 2 ? "monospace" : ""
                                 elide: Text.ElideRight
                             }
                         }
@@ -220,28 +308,7 @@ Page {
                         color: "#d0d0d0"
                         font.bold: true
                         font.pixelSize: 13
-                        Layout.topMargin: 6
-                    }
-
-                    HorizontalHeaderView {
-                        id: wordHeader
-                        syncView: wordTable
-                        Layout.fillWidth: true
-                        clip: true
-                        delegate: Rectangle {
-                            implicitHeight: 24
-                            color: "#33363d"
-                            border.color: "#3a3d44"
-                            Label {
-                                anchors.fill: parent
-                                anchors.leftMargin: 6
-                                verticalAlignment: Text.AlignVCenter
-                                text: display
-                                color: "#e0e0e0"
-                                font.bold: true
-                                font.pixelSize: 11
-                            }
-                        }
+                        Layout.topMargin: 4
                     }
 
                     TableView {
@@ -249,12 +316,12 @@ Page {
                         objectName: "wordTable"
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.minimumHeight: 100
+                        Layout.minimumHeight: 70
                         clip: true
                         model: controller.wordFreqModel
 
                         columnWidthProvider: function(column) {
-                            return column === 0 ? 170 : 100
+                            return column === 0 ? 220 : 100
                         }
 
                         delegate: Rectangle {
@@ -286,6 +353,7 @@ Page {
                 border.color: "#3a3d44"
                 border.width: 1
                 radius: 4
+                clip: true
 
                 Qan.GraphView {
                     id: graphView
@@ -304,13 +372,22 @@ Page {
                     }
                 }
 
-                Label {
-                    anchors.left: parent.left
+                Button {
+                    anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.margins: 8
                     z: 2
-                    text: "Дерево Хаффмана (0 — левая ветвь, 1 — правая)"
-                    color: "#9e9e9e"
+                    text: "Вписать"
+                    onClicked: graphView.fitContentInView()
+                }
+
+                Label {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 8
+                    z: 2
+                    text: "0 — левая ветвь, 1 — правая ветвь (чёрный текст)"
+                    color: "#616161"
                     font.pixelSize: 12
                 }
             }

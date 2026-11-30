@@ -22,6 +22,7 @@ Page {
 
         onPoints1Changed: root.fillSeries(series1, controller.points1)
         onPoints2Changed: root.fillSeries(series2, controller.points2)
+        onMarkersChanged: root.updateMarkers()
     }
 
     Component.onCompleted: controller.compute()
@@ -45,6 +46,18 @@ Page {
                 series.append(point.x, point.y)
             }
         }
+    }
+
+    function updateMarkers() {
+        marker1.clear()
+        marker2.clear()
+        verticalLine.clear()
+        if (controller.points1.length === 0)
+            return
+        marker1.append(controller.markerX, controller.markerY1)
+        marker2.append(controller.markerX, controller.markerY2)
+        verticalLine.append(controller.markerX, axisY.min)
+        verticalLine.append(controller.markerX, axisY.max)
     }
 
     function compute() {
@@ -144,6 +157,23 @@ Page {
             color: "#e0e0e0"
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+
+            Label {
+                text: "Точки сравнения при заданном x показаны маркерами"
+                color: "#9e9e9e"
+                font.pixelSize: 12
+                Layout.fillWidth: true
+            }
+
+            Button {
+                text: "Сбросить масштаб"
+                onClicked: chart.zoomReset()
+            }
+        }
+
         ChartView {
             id: chart
             objectName: "chart"
@@ -192,6 +222,37 @@ Page {
                 axisY: axisY
                 color: "#42a5f5"
                 width: 2
+            }
+
+            LineSeries {
+                id: verticalLine
+                objectName: "verticalLine"
+                name: "x = заданное значение"
+                axisX: axisX
+                axisY: axisY
+                color: "#ffb74d"
+                width: 1
+                style: Qt.DashLine
+            }
+
+            ScatterSeries {
+                id: marker1
+                objectName: "marker1"
+                name: "Точка z1"
+                axisX: axisX
+                axisY: axisY
+                color: "#ef5350"
+                markerSize: 14
+            }
+
+            ScatterSeries {
+                id: marker2
+                objectName: "marker2"
+                name: "Точка z2"
+                axisX: axisX
+                axisY: axisY
+                color: "#42a5f5"
+                markerSize: 14
             }
 
             MouseArea {

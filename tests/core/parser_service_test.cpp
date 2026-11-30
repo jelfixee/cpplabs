@@ -53,3 +53,26 @@ TEST_CASE("ParserService rejects invalid variable values", "[parser]") {
     REQUIRE(error.contains("not a number"));
     REQUIRE(std::isnan(value));
 }
+
+TEST_CASE("ParserService supports logical operators and ternary expressions", "[parser]") {
+    ParserService parser;
+    bool ok = false;
+    QString error;
+    QVariantMap vars;
+    vars.insert("x", 0.5);
+
+    REQUIRE(parser.eval("x >= 0 && x <= 1", vars, ok, error) == Catch::Approx(1.0));
+    REQUIRE(ok);
+    REQUIRE(parser.eval("x < 0 || x > 1", vars, ok, error) == Catch::Approx(0.0));
+    REQUIRE(ok);
+    REQUIRE(parser.eval("!(x > 1)", vars, ok, error) == Catch::Approx(1.0));
+    REQUIRE(ok);
+    REQUIRE(parser.eval("x > 0 ? 7 : 3", vars, ok, error) == Catch::Approx(7.0));
+    REQUIRE(ok);
+
+    vars["x"] = -0.5;
+    REQUIRE(parser.eval("x > 0 ? 7 : 3", vars, ok, error) == Catch::Approx(3.0));
+    REQUIRE(ok);
+    REQUIRE(parser.eval("x >= 0 && !(x > 0)", vars, ok, error) == Catch::Approx(0.0));
+    REQUIRE(ok);
+}

@@ -30,51 +30,102 @@
     {
       "id": "lab2-origin",
       "name": "Точка в начале",
-      "payload": { "x": "0", "y": "0" }
+      "payload": {
+        "x": "0", "y": "0",
+        "expression": "(x >= 0 && x <= 1 && y >= 0 && y <= 1) || (x >= 0 && y <= 0 && x^2 + y^2 <= 1)"
+      }
     },
     {
-      "id": "lab2-inside",
-      "name": "Внутри области",
-      "payload": { "x": "1", "y": "1" }
+      "id": "lab2-circle",
+      "name": "Круг: x^2 + y^2 <= 1",
+      "payload": { "x": "0.5", "y": "0.5", "expression": "x^2 + y^2 <= 1" }
     },
     {
-      "id": "lab2-outside",
-      "name": "Снаружи области",
-      "payload": { "x": "5", "y": "5" }
+      "id": "lab2-logic",
+      "name": "Логическое выражение",
+      "payload": { "x": "-0.5", "y": "0", "expression": "x^2 + y^2 <= 1 || x >= 0" }
+    },
+    {
+      "id": "lab2-ternary",
+      "name": "Условный оператор ? :",
+      "payload": { "x": "0.25", "y": "0.75", "expression": "x > 0 ? (y > 0 ? 1 : 0) : 0" }
     }
   ],
-  "lab3": [
+  "lab3_1": [
     {
-      "id": "lab3-piecewise-a",
-      "name": "Кусочная функция A",
-      "payload": { "x": "-2", "mode": "piecewise" }
+      "id": "lab3-1-classic",
+      "name": "Классическая кусочная функция",
+      "payload": {
+        "f1": "pi*sin(x)", "f2": "pi-abs(x)", "f3": "pi*sin(x)^3", "samples": 100
+      }
     },
     {
-      "id": "lab3-piecewise-b",
-      "name": "Кусочная функция B",
-      "payload": { "x": "0.5", "mode": "piecewise" }
+      "id": "lab3-1-polynomials",
+      "name": "Полиномы",
+      "payload": {
+        "f1": "x^2", "f2": "2-x", "f3": "abs(x)/2", "samples": 120
+      }
     },
     {
-      "id": "lab3-fio",
-      "name": "ФИО пример",
-      "payload": { "lastName": "Иванов", "firstName": "Иван", "middleName": "Иванович" }
+      "id": "lab3-1-trig",
+      "name": "Тригонометрия",
+      "payload": {
+        "f1": "cos(x)", "f2": "sin(x)+1", "f3": "sin(2*x)", "samples": 150
+      }
     }
   ],
-  "lab4": [
+  "lab3_2": [
     {
-      "id": "lab4-hex",
-      "name": "Hex разряды: 255",
-      "payload": { "value": "255", "mode": "hex_digits" }
+      "id": "lab3-2-a-yu",
+      "name": "Поиск 'а' и 'ю'",
+      "payload": {
+        "fullName": "Макаров Владислав Алексеевич", "letter1": "а", "letter2": "ю"
+      }
     },
     {
-      "id": "lab4-float",
+      "id": "lab3-2-ivanov",
+      "name": "Иванов Иван Иванович",
+      "payload": {
+        "fullName": "Иванов Иван Иванович", "letter1": "и", "letter2": "а"
+      }
+    },
+    {
+      "id": "lab3-2-yu-only",
+      "name": "Поиск 'е' и 'ю'",
+      "payload": {
+        "fullName": "Юрий Петрович Егоров", "letter1": "е", "letter2": "ю"
+      }
+    }
+  ],
+  "lab4_1": [
+    {
+      "id": "lab4-1-hex",
+      "name": "Разряды int",
+      "payload": { "mode": "hex_digits", "value": "255" }
+    }
+  ],
+  "lab4_2": [
+    {
+      "id": "lab4-2-float",
       "name": "Float bits: 3.14",
-      "payload": { "value": "3.14", "mode": "float_bits" }
+      "payload": { "mode": "float_bits", "value": "3.14" }
     },
     {
-      "id": "lab4-ascii",
+      "id": "lab4-2-negative",
+      "name": "Float bits: -0.5",
+      "payload": { "mode": "float_bits", "value": "-0.5" }
+    }
+  ],
+  "lab4_3": [
+    {
+      "id": "lab4-3-ascii",
       "name": "ASCII: 'A'",
-      "payload": { "value": "A", "mode": "ascii_category" }
+      "payload": { "mode": "ascii_category", "value": "A" }
+    },
+    {
+      "id": "lab4-3-control",
+      "name": "ASCII: код 10",
+      "payload": { "mode": "ascii_category", "value": "10" }
     }
   ],
   "lab5": [
@@ -98,17 +149,34 @@
     {
       "id": "lab6-sin",
       "name": "sin(t), 16 отсчётов",
-      "payload": { "expression": "sin(t)", "samples": "16", "minT": "0", "maxT": "6.28318" }
+      "payload": { "expression": "sin(t)", "a": "0", "b": "2*pi", "freq": "16", "stepQuant": "0.2", "method": "kotelnikov" }
     },
     {
       "id": "lab6-mix",
       "name": "sin(t)+0.5*sin(3*t)",
-      "payload": { "expression": "sin(t)+0.5*sin(3*t)", "samples": "32", "minT": "0", "maxT": "6.28318" }
+      "payload": { "expression": "sin(t)+0.5*sin(3*t)", "a": "-pi", "b": "pi", "freq": "24", "stepQuant": "0.1", "method": "kotelnikov" }
     },
     {
       "id": "lab6-exp",
       "name": "exp(-t)*sin(t)",
-      "payload": { "expression": "exp(-t)*sin(t)", "samples": "24", "minT": "0", "maxT": "5" }
+      "payload": { "expression": "exp(-t)*sin(t)", "a": "0", "b": "5", "freq": "20", "stepQuant": "0.05", "method": "kotelnikov" }
+    }
+  ],
+  "lab6_splines": [
+    {
+      "id": "lab6-spline-sin",
+      "name": "Сплайн: sin(t)",
+      "payload": { "expression": "sin(t)", "a": "0", "b": "2*pi", "freq": "8", "stepQuant": "0.2", "method": "splines" }
+    },
+    {
+      "id": "lab6-spline-mix",
+      "name": "Сплайн: sin(t)+0.3*sin(5*t)",
+      "payload": { "expression": "sin(t)+0.3*sin(5*t)", "a": "0", "b": "e*2", "freq": "12", "stepQuant": "0.1", "method": "splines" }
+    },
+    {
+      "id": "lab6-spline-step",
+      "name": "Сплайн: ступенчатый сигнал",
+      "payload": { "expression": "sign(sin(t))", "a": "-pi", "b": "pi", "freq": "10", "stepQuant": "0.25", "method": "splines" }
     }
   ],
   "lab7": [

@@ -48,6 +48,21 @@ QVariantList Lab1Controller::points2() const
     return m_points2;
 }
 
+double Lab1Controller::markerX() const
+{
+    return m_markerX;
+}
+
+double Lab1Controller::markerY1() const
+{
+    return m_markerY1;
+}
+
+double Lab1Controller::markerY2() const
+{
+    return m_markerY2;
+}
+
 QString Lab1Controller::resultText() const
 {
     return m_resultText;
@@ -95,6 +110,7 @@ void Lab1Controller::compute()
     if (!error.isEmpty()) {
         setPoints1({});
         setPoints2({});
+        setMarkers(0.0, 0.0, 0.0);
         setResultText(QStringLiteral("Ошибка: %1").arg(error));
         return;
     }
@@ -111,11 +127,13 @@ void Lab1Controller::compute()
     if (!std::isfinite(z1) || !std::isfinite(z2)) {
         setPoints1({});
         setPoints2({});
+        setMarkers(0.0, 0.0, 0.0);
         setResultText(QStringLiteral("Ошибка: не удалось вычислить значение функций"));
         return;
     }
 
     const bool equal = Lab1Algo::compareValues(z1, z2);
+    setMarkers(arg, z1, z2);
     setResultText(QStringLiteral("z1 = %1, z2 = %2, равны: %3")
                       .arg(QString::number(z1, 'g', 10),
                            QString::number(z2, 'g', 10),
@@ -218,6 +236,17 @@ void Lab1Controller::setPoints2(const QVariantList &points)
     }
     m_points2 = points;
     emit points2Changed();
+}
+
+void Lab1Controller::setMarkers(double x, double y1, double y2)
+{
+    if (m_markerX == x && m_markerY1 == y1 && m_markerY2 == y2) {
+        return;
+    }
+    m_markerX = x;
+    m_markerY1 = y1;
+    m_markerY2 = y2;
+    emit markersChanged();
 }
 
 void Lab1Controller::setResultText(const QString &text)

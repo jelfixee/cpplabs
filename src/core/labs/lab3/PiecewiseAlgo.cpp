@@ -5,6 +5,10 @@
 #include <cmath>
 #include <limits>
 
+#include <QVariantMap>
+
+#include "core/parser/ParserService.h"
+
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 }
@@ -59,6 +63,62 @@ QVector<QVector<QPointF>> PiecewiseAlgo::sampleSegments(int samples)
     segments.append(sampleRange(a1, a2, false));
     segments.append(sampleRange(a2, b2, false));
     segments.append(sampleRange(kPi, b3, true));
+    return segments;
+}
+
+QStringList PiecewiseAlgo::defaultFunctions()
+{
+    return { QStringLiteral("pi*sin(x)"), QStringLiteral("pi-abs(x)"), QStringLiteral("pi*sin(x)^3") };
+}
+
+QVector<QVector<QPointF>> PiecewiseAlgo::sampleSegmentsWithFunctions(const QStringList &expressions,
+                                                                     int samples,
+                                                                     QString *error)
+{
+    if (error) {
+        error->clear();
+    }
+
+    const QStringList functions = expressions.size() == 3 ? expressions : defaultFunctions();
+    if (samples < 2) {
+        samples = 2;
+    }
+
+    static ParserService parser;
+    const double ranges[3][2] = {
+        { -2.0 * kPi, -kPi }, { -kPi, kPi }, { kPi, 2.0 * kPi }
+    };
+
+    QVector<QVector<QPointF>> segments;
+    segments.reserve(3);
+    const int perSegment = std::max(2, samples / 3);
+
+    for (int segment = 0; segment < 3; ++segment) {
+        QVector<QPointF> points;
+        points.reserve(perSegment);
+        const bool includeEnd = segment == 2;
+        for (int i = 0; i < perSegment; ++i) {
+            const double t = static_cast<double>(i) / static_cast<double>(perSegment - 1);
+            double x = ranges[segment][0] + (ranges[segment][1] - ranges[segment][0]) * t;
+            if (!includeEnd && i == perSegment - 1) {
+                x = std::nextafter(x, ranges[segment][0]);
+            }
+
+            QVariantMap vars;
+            vars.insert(QStringLiteral("x"), x);
+            bool ok = false;
+            QString parseError;
+            const double y = parser.eval(functions.at(segment), vars, ok, parseError);
+            if (!ok) {
+                if (error) {
+                    *error = QStringLiteral("Участок %1: %2").arg(segment + 1).arg(parseError);
+                }
+                return {};
+            }
+            points.append(QPointF(x, y));
+        }
+        segments.append(points);
+    }
     return segments;
 }
 

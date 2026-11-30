@@ -81,6 +81,7 @@ public:
     Q_INVOKABLE void compute();
     Q_INVOKABLE QString validateExpr(const QString &value) const;
     Q_INVOKABLE QString validateNumber(const QString &value) const;
+    Q_INVOKABLE QString setBounds(const QString &aText, const QString &bText);
 
 signals:
     void busyChanged();

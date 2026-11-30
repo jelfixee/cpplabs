@@ -4,7 +4,10 @@
 
 #include <cmath>
 
+#include <QVariantMap>
+
 #include "core/labs/lab6/SignalAlgo.h"
+#include "core/parser/ParserService.h"
 #include "core/validation/ValidatorService.h"
 
 Lab6TableModel::Lab6TableModel(QObject *parent)
@@ -133,15 +136,60 @@ QString Lab6Controller::validateExpr(const QString &value) const
     ValidatorService v;
     const QString empty = v.validateNotEmpty(value);
     if (!empty.isEmpty()) return QStringLiteral("Функция не может быть пустой");
-    const QString exprErr = v.validateExpression(value);
-    if (!exprErr.isEmpty()) return exprErr;
+
+    // ЛР6 использует t как независимую переменную. Проверяем выражение с t (и x
+    // для совместимости со старыми пресетами), чтобы sin(t) не блокировался.
+    ParserService parser;
+    QVariantMap vars;
+    vars.insert(QStringLiteral("t"), 0.5);
+    vars.insert(QStringLiteral("x"), 0.5);
+    bool ok = false;
+    QString error;
+    parser.eval(value, vars, ok, error);
+    if (!ok) {
+        return error.isEmpty() ? QStringLiteral("Некорректное выражение функции") : error;
+    }
     return {};
 }
 
 QString Lab6Controller::validateNumber(const QString &value) const
 {
     ValidatorService v;
-    return v.validateNumber(value);
+    const QString numberError = v.validateNumber(value);
+    if (numberError.isEmpty()) {
+        return {};
+    }
+    // Позволяем константы muParser (pi, e) и числовые выражения в границах.
+    return v.validateNumberExpression(value);
+}
+
+QString Lab6Controller::setBounds(const QString &aText, const QString &bText)
+{
+    ValidatorService v;
+    const QString aError = v.validateNumberExpression(aText);
+    if (!aError.isEmpty()) {
+        return QStringLiteral("a: %1").arg(aError);
+    }
+    const QString bError = v.validateNumberExpression(bText);
+    if (!bError.isEmpty()) {
+        return QStringLiteral("b: %1").arg(bError);
+    }
+
+    ParserService parser;
+    bool ok = false;
+    QString error;
+    const double aValue = parser.eval(aText, QVariantMap{}, ok, error);
+    if (!ok) {
+        return QStringLiteral("a: %1").arg(error);
+    }
+    const double bValue = parser.eval(bText, QVariantMap{}, ok, error);
+    if (!ok) {
+        return QStringLiteral("b: %1").arg(error);
+    }
+
+    setA(aValue);
+    setB(bValue);
+    return {};
 }
 
 void Lab6Controller::compute()
@@ -150,12 +198,17 @@ void Lab6Controller::compute()
         return;
     }
 
-    if (m_funcExpr.trimmed().isEmpty()) {
+    ValidatorService v;
+    if (!v.validateNotEmpty(m_funcExpr).isEmpty()) {
         setErrorText(QStringLiteral("Введите функцию"));
         return;
     }
-    if (!std::isfinite(m_a) || !std::isfinite(m_b) || !(m_b > m_a)) {
-        setErrorText(QStringLiteral("Интервал должен быть конечным и b > a"));
+    if (!std::isfinite(m_a) || !std::isfinite(m_b)) {
+        setErrorText(QStringLiteral("Интервал должен быть конечным"));
+        return;
+    }
+    if (!(m_b > m_a)) {
+        setErrorText(QStringLiteral("b должно быть больше a"));
         return;
     }
     if (!std::isfinite(m_freq) || m_freq <= 0.0) {

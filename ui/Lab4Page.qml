@@ -66,7 +66,8 @@ Page {
 
         PresetBar {
             Layout.fillWidth: true
-            labId: "lab4"
+            labId: tabBar.currentIndex === 0 ? "lab4_1"
+                   : (tabBar.currentIndex === 1 ? "lab4_2" : "lab4_3")
             currentPayload: ({
                 mode: tabBar.currentIndex === 0 ? "hex_digits"
                       : (tabBar.currentIndex === 1 ? "float_bits" : "ascii_category"),
@@ -139,7 +140,23 @@ Page {
                             Layout.fillWidth: true
                         }
 
-                        Item { Layout.fillHeight: true }
+                        ScrollView {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+
+                            Label {
+                                width: parent.width
+                                wrapMode: Text.WrapAnywhere
+                                font.family: "monospace"
+                                font.pixelSize: 12
+                                color: "#a5d6a7"
+                                text: "Двоичная:  " + (controller.radixValues["binary"] || "—") + "\n" +
+                                      "Восьмеричная: " + (controller.radixValues["octal"] || "—") + "\n" +
+                                      "Десятичная:  " + (controller.radixValues["decimal"] || "—") + "\n" +
+                                      "16-ричная:   " + (controller.radixValues["hexadecimal"] || "—")
+                            }
+                        }
                     }
                 }
             }

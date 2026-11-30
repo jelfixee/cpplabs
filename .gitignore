@@ -116,3 +116,8 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Local runtime data
+presets.sqlite
+*.sqlite
+*.db

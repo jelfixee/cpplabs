@@ -17,7 +17,8 @@ Rectangle {
         { id: "lab4", title: "ЛР4" },
         { id: "lab5", title: "ЛР5" },
         { id: "lab6", title: "ЛР6" },
-        { id: "lab7", title: "ЛР7" }
+        { id: "lab7", title: "ЛР7" },
+        { id: "settings", title: "Настройки" }
     ]
 
     color: "#26282d"
@@ -56,6 +57,40 @@ Rectangle {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+        }
+
+        Button {
+            objectName: "aboutButton"
+            Layout.fillWidth: true
+            text: "О программе"
+            onClicked: aboutDialog.open()
+        }
+    }
+
+    Dialog {
+        id: aboutDialog
+        title: "О программе"
+        modal: true
+        standardButtons: Dialog.Ok
+        anchors.centerIn: Overlay.overlay
+
+        contentItem: ColumnLayout {
+            spacing: 8
+            Label {
+                text: "LabSuite"
+                font.pixelSize: 18
+                font.bold: true
+            }
+            Label {
+                text: "Версия: " + Qt.application.version
+                color: "#bdbdbd"
+            }
+            Label {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 360
+                wrapMode: Text.Wrap
+                text: "Десктопное приложение для лабораторных работ по системному программированию.\n\nБиблиотеки и инструменты: Qt 6 (QML, Quick Controls 2, Charts, Concurrent), muParser, QuickQanava, Catch2, cxx2flow, Graphviz (dot)."
+            }
         }
     }
 }

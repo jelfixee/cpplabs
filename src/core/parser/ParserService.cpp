@@ -8,7 +8,44 @@
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kE = 2.71828182845904523536;
+
+double logicalAnd(double left, double right)
+{
+    return (left != 0.0 && right != 0.0) ? 1.0 : 0.0;
 }
+
+double logicalOr(double left, double right)
+{
+    return (left != 0.0 || right != 0.0) ? 1.0 : 0.0;
+}
+
+double logicalNot(double value)
+{
+    return value == 0.0 ? 1.0 : 0.0;
+}
+
+// muParser reserves "&&" and "||" for its built-in token table even though the
+// shipped bytecode does not register those operators. Use the free single
+// character tokens instead and normalise user input before parsing.
+QString normalizeLogicalOperators(const QString &expression)
+{
+    QString result;
+    result.reserve(expression.size());
+    for (int i = 0; i < expression.size(); ++i) {
+        const QChar ch = expression.at(i);
+        if (ch == QChar(u'&') && i + 1 < expression.size() && expression.at(i + 1) == QChar(u'&')) {
+            result.append(QChar(u'&'));
+            ++i;
+        } else if (ch == QChar(u'|') && i + 1 < expression.size() && expression.at(i + 1) == QChar(u'|')) {
+            result.append(QChar(u'|'));
+            ++i;
+        } else {
+            result.append(ch);
+        }
+    }
+    return result;
+}
+} // namespace
 
 ParserService::ParserService(QObject *parent)
     : QObject(parent)
@@ -16,6 +53,9 @@ ParserService::ParserService(QObject *parent)
 {
     m_parser->DefineConst("pi", kPi);
     m_parser->DefineConst("e", kE);
+    m_parser->DefineOprt("|", logicalOr, 1, mu::oaLEFT);
+    m_parser->DefineOprt("&", logicalAnd, 2, mu::oaLEFT);
+    m_parser->DefineInfixOprt("!", logicalNot, 7);
 }
 
 ParserService::~ParserService() = default;
@@ -37,7 +77,7 @@ double ParserService::eval(const QString &expression, const QVariantMap &vars, b
     ok = false;
     error.clear();
 
-    const QString trimmed = expression.trimmed();
+    const QString trimmed = normalizeLogicalOperators(expression.trimmed());
     if (trimmed.isEmpty()) {
         error = QStringLiteral("Expression is empty");
         return std::numeric_limits<double>::quiet_NaN();

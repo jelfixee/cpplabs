@@ -40,6 +40,7 @@ public:
     explicit Lab4Controller(QObject *parent = nullptr);
 
     Q_PROPERTY(int result READ result NOTIFY resultChanged)
+    Q_PROPERTY(QVariantMap radixValues READ radixValues NOTIFY resultChanged)
     Q_PROPERTY(QVariantMap breakdown READ breakdown NOTIFY breakdownChanged)
     Q_PROPERTY(QAbstractItemModel *breakdownModel READ breakdownModel CONSTANT)
     Q_PROPERTY(bool asciiResult READ asciiResult NOTIFY asciiResultChanged)
@@ -49,6 +50,7 @@ public:
     Q_PROPERTY(QString asciiCode READ asciiCode NOTIFY asciiCodeChanged)
 
     int result() const;
+    QVariantMap radixValues() const;
     QVariantMap breakdown() const;
     QAbstractItemModel *breakdownModel();
     bool asciiResult() const;
@@ -83,6 +85,7 @@ private:
     void setAsciiCode(const QString &value);
 
     int m_result = 0;
+    QVariantMap m_radixValues;
     QVariantMap m_breakdown;
     FloatBreakdownModel m_breakdownModel;
     bool m_asciiResult = false;

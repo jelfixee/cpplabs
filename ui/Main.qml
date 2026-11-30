@@ -14,7 +14,8 @@ ApplicationWindow {
         lab4: lab4Component,
         lab5: lab5Component,
         lab6: lab6Component,
-        lab7: lab7Component
+        lab7: lab7Component,
+        settings: settingsComponent
     })
 
     visible: true
@@ -23,9 +24,9 @@ ApplicationWindow {
     minimumWidth: 800
     minimumHeight: 600
     title: "LabSuite"
-    color: "#1e1f22"
+    color: SettingsService.theme === "light" ? "#f3f4f6" : "#1e1f22"
 
-    Material.theme: Material.Dark
+    Material.theme: SettingsService.theme === "light" ? Material.Light : Material.Dark
     Material.accent: Material.Blue
 
     RowLayout {
@@ -84,5 +85,10 @@ ApplicationWindow {
     Component {
         id: lab7Component
         Lab7Page {}
+    }
+
+    Component {
+        id: settingsComponent
+        SettingsPage {}
     }
 }

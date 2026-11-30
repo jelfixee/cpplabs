@@ -23,6 +23,9 @@ public:
     Q_PROPERTY(bool degrees READ degrees WRITE setDegrees NOTIFY degreesChanged)
     Q_PROPERTY(QVariantList points1 READ points1 NOTIFY points1Changed)
     Q_PROPERTY(QVariantList points2 READ points2 NOTIFY points2Changed)
+    Q_PROPERTY(double markerX READ markerX NOTIFY markersChanged)
+    Q_PROPERTY(double markerY1 READ markerY1 NOTIFY markersChanged)
+    Q_PROPERTY(double markerY2 READ markerY2 NOTIFY markersChanged)
     Q_PROPERTY(QString resultText READ resultText NOTIFY resultTextChanged)
 
     QString expr1() const;
@@ -31,6 +34,9 @@ public:
     bool degrees() const;
     QVariantList points1() const;
     QVariantList points2() const;
+    double markerX() const;
+    double markerY1() const;
+    double markerY2() const;
     QString resultText() const;
 
     void setExpr1(const QString &value);
@@ -51,6 +57,7 @@ signals:
     void degreesChanged();
     void points1Changed();
     void points2Changed();
+    void markersChanged();
     void resultTextChanged();
 
 private:
@@ -58,6 +65,7 @@ private:
     static QVariantList toVariantList(const QVector<QPointF> &points);
     void setPoints1(const QVariantList &points);
     void setPoints2(const QVariantList &points);
+    void setMarkers(double x, double y1, double y2);
     void setResultText(const QString &text);
 
     QString m_expr1;
@@ -66,6 +74,9 @@ private:
     bool m_degrees = true;
     QVariantList m_points1;
     QVariantList m_points2;
+    double m_markerX = 0.0;
+    double m_markerY1 = 0.0;
+    double m_markerY2 = 0.0;
     QString m_resultText;
     ValidatorService m_validator;
 };

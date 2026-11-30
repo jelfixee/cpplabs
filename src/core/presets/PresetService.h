@@ -23,6 +23,7 @@ public:
 private:
     QString userPresetsPath() const;
     bool ensureUserPresetsFile() const;
+    void mergeDefaultPresets();
     QVariantMap readAll() const;
     bool writeAll(const QVariantMap &data) const;
 };

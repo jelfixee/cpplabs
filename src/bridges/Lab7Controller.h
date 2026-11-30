@@ -9,6 +9,7 @@
 #include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QVector>
 #include <QtQml/qqmlregistration.h>
 
 #include <memory>
@@ -97,17 +98,30 @@ public:
     Q_PROPERTY(int symbolCount READ symbolCount NOTIFY analysisFinished)
     Q_PROPERTY(int wordCount READ wordCount NOTIFY analysisFinished)
     Q_PROPERTY(int nodeCount READ nodeCount NOTIFY analysisFinished)
+    Q_PROPERTY(QAbstractTableModel *codesModel READ codesModel CONSTANT)
+    Q_PROPERTY(double entropy READ entropy NOTIFY analysisFinished)
+    Q_PROPERTY(double huffmanAvgLength READ huffmanAvgLength NOTIFY analysisFinished)
+    Q_PROPERTY(double shannonAvgLength READ shannonAvgLength NOTIFY analysisFinished)
+    Q_PROPERTY(QString method READ method WRITE setMethod NOTIFY methodChanged)
+    Q_PROPERTY(QString comparisonText READ comparisonText NOTIFY analysisFinished)
 
     QAbstractTableModel *charFreqModel();
     QAbstractTableModel *wordFreqModel();
     QAbstractItemModel *treeModel();
+    QAbstractTableModel *codesModel();
     QString normalizedText() const;
     QString errorText() const;
     bool busy() const;
     int symbolCount() const;
     int wordCount() const;
     int nodeCount() const;
+    double entropy() const;
+    double huffmanAvgLength() const;
+    double shannonAvgLength() const;
+    QString method() const;
+    QString comparisonText() const;
 
+    Q_INVOKABLE void setMethod(const QString &method);
     Q_INVOKABLE void analyze(QString text);
     Q_INVOKABLE QString chooseFile();
     Q_INVOKABLE void buildGraph(QObject *graph);
@@ -118,23 +132,35 @@ signals:
     void analysisFinished();
     void errorTextChanged();
     void busyChanged();
+    void methodChanged();
 
 private:
     void onAnalysisFinished();
+    void applyAnalysisResult(const QVariantMap &result);
+    void applyMethod();
     void setErrorText(const QString &value);
     void setBusy(bool value);
     void countNodes(const Lab7TreeNode *node, int &counter) const;
 
+    QString m_text;
     QString m_normalizedText;
     QString m_errorText;
+    QString m_method = QStringLiteral("huffman");
+    QString m_comparisonText;
+    QVariantMap m_analysis;
     bool m_busy = false;
     int m_symbolCount = 0;
     int m_wordCount = 0;
     int m_nodeCount = 0;
+    double m_entropy = 0.0;
+    double m_huffmanAvgLength = 0.0;
+    double m_shannonAvgLength = 0.0;
 
     Lab7TableModel m_charFreqModel;
     Lab7TableModel m_wordFreqModel;
+    Lab7TableModel m_codesModel;
     Lab7TreeModel m_treeModel;
     QPointer<QObject> m_rootNode;
+    QVector<QPointer<QObject>> m_graphNodes;
     QFutureWatcher<QVariantMap> m_watcher;
 };

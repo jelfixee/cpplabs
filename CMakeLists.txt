@@ -34,6 +34,7 @@ qt_add_qml_module(labsuite_qml
         ui/Sidebar.qml
         ui/ValidatedTextField.qml
         ui/PresetBar.qml
+        ui/FlowBox.qml
         ui/ServiceTestPage.qml
         ui/Lab1Page.qml
         ui/Lab2Page.qml
@@ -42,6 +43,8 @@ qt_add_qml_module(labsuite_qml
         ui/Lab5Page.qml
         ui/Lab6Page.qml
         ui/Lab7Page.qml
+        ui/Lab7TreePage.qml
+        ui/SettingsPage.qml
     SOURCES
         src/core/parser/ParserService.h
         src/core/parser/ParserService.cpp
@@ -83,6 +86,8 @@ qt_add_qml_module(labsuite_qml
         src/bridges/Lab6Controller.cpp
         src/bridges/Lab7Controller.h
         src/bridges/Lab7Controller.cpp
+        src/bridges/SettingsService.h
+        src/bridges/SettingsService.cpp
         src/external/Cxx2FlowService.h
         src/external/Cxx2FlowService.cpp
 )

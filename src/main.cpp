@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QQmlApplicationEngine>
+#include <QSettings>
 #include <QStringList>
 #include <QUrl>
 #include <QtGlobal>
@@ -9,8 +10,16 @@
 
 int main(int argc, char *argv[])
 {
+    QCoreApplication::setOrganizationName(QStringLiteral("LabSuite"));
+    QCoreApplication::setApplicationName(QStringLiteral("LabSuite"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("1.0.0"));
+
+    QSettings settings;
+    const QString theme = settings.value(QStringLiteral("ui/theme"), QStringLiteral("dark")).toString().toLower();
+    const QByteArray materialTheme = theme == QStringLiteral("light") ? "Light" : "Dark";
+
     qputenv("QT_QUICK_CONTROLS_STYLE", "Material");
-    qputenv("QT_QUICK_CONTROLS_MATERIAL_THEME", "Dark");
+    qputenv("QT_QUICK_CONTROLS_MATERIAL_THEME", materialTheme);
     qputenv("QML_DISABLE_DISK_CACHE", "1");
 
     QApplication app(argc, argv);

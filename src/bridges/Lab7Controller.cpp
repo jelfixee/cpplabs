@@ -9,10 +9,16 @@
 
 #include <functional>
 
+#include <QColor>
+#include <QHash>
+#include <QPointF>
+#include <QQuickItem>
+
 #include <qanEdge.h>
 #include <qanGraph.h>
 #include <qanNode.h>
 #include <qanNodeItem.h>
+#include <qanStyle.h>
 
 #include "core/labs/lab7/TextAlgo.h"
 #include "core/validation/ValidatorService.h"
@@ -217,6 +223,11 @@ Lab7Controller::Lab7Controller(QObject *parent)
     m_wordFreqModel.setColumns(
         { QStringLiteral("word"), QStringLiteral("count"), QStringLiteral("frequency") },
         { QStringLiteral("Слово"), QStringLiteral("Кол-во"), QStringLiteral("Частота") });
+    m_codesModel.setColumns(
+        { QStringLiteral("symbol"), QStringLiteral("huffmanCode"),
+          QStringLiteral("shannonCode"), QStringLiteral("frequency") },
+        { QStringLiteral("Символ"), QStringLiteral("Хаффман"),
+          QStringLiteral("Шеннон–Фано"), QStringLiteral("Частота") });
 
     connect(&m_watcher, &QFutureWatcher<QVariantMap>::finished,
             this, &Lab7Controller::onAnalysisFinished);
@@ -224,6 +235,7 @@ Lab7Controller::Lab7Controller(QObject *parent)
 
 QAbstractTableModel *Lab7Controller::charFreqModel() { return &m_charFreqModel; }
 QAbstractTableModel *Lab7Controller::wordFreqModel() { return &m_wordFreqModel; }
+QAbstractTableModel *Lab7Controller::codesModel() { return &m_codesModel; }
 QAbstractItemModel *Lab7Controller::treeModel() { return &m_treeModel; }
 QString Lab7Controller::normalizedText() const { return m_normalizedText; }
 QString Lab7Controller::errorText() const { return m_errorText; }
@@ -231,6 +243,32 @@ bool Lab7Controller::busy() const { return m_busy; }
 int Lab7Controller::symbolCount() const { return m_symbolCount; }
 int Lab7Controller::wordCount() const { return m_wordCount; }
 int Lab7Controller::nodeCount() const { return m_nodeCount; }
+double Lab7Controller::entropy() const { return m_entropy; }
+double Lab7Controller::huffmanAvgLength() const { return m_huffmanAvgLength; }
+double Lab7Controller::shannonAvgLength() const { return m_shannonAvgLength; }
+QString Lab7Controller::method() const { return m_method; }
+QString Lab7Controller::comparisonText() const { return m_comparisonText; }
+
+void Lab7Controller::setMethod(const QString &method)
+{
+    const QString lowered = method.trimmed().toLower();
+    const QString normalized =
+        (lowered.contains(QStringLiteral("shannon")) ||
+         lowered.contains(QStringLiteral("шан")) ||
+         lowered.contains(QStringLiteral("фан")))
+            ? QStringLiteral("shannon")
+            : QStringLiteral("huffman");
+
+    if (m_method == normalized) {
+        return;
+    }
+    m_method = normalized;
+    emit methodChanged();
+    if (!m_analysis.isEmpty()) {
+        applyMethod();
+        emit analysisFinished();
+    }
+}
 
 void Lab7Controller::analyze(QString text)
 {
@@ -245,13 +283,20 @@ void Lab7Controller::analyze(QString text)
 
     setErrorText({});
     setBusy(true);
+    m_text = text;
 
     auto future = QtConcurrent::run([text]() {
         QVariantMap result;
         result.insert(QStringLiteral("normalized"), TextAlgo::normalize(text));
         result.insert(QStringLiteral("chars"), TextAlgo::charFrequencies(text));
         result.insert(QStringLiteral("words"), TextAlgo::wordFrequencies(text));
-        result.insert(QStringLiteral("tree"), TextAlgo::buildCodeTree(text));
+        result.insert(QStringLiteral("huffmanTree"), TextAlgo::buildCodeTree(text, QStringLiteral("huffman")));
+        result.insert(QStringLiteral("shannonTree"), TextAlgo::buildCodeTree(text, QStringLiteral("shannon")));
+        result.insert(QStringLiteral("huffmanCodes"), TextAlgo::codeTable(text, QStringLiteral("huffman")));
+        result.insert(QStringLiteral("shannonCodes"), TextAlgo::codeTable(text, QStringLiteral("shannon")));
+        result.insert(QStringLiteral("entropy"), TextAlgo::entropy(text));
+        result.insert(QStringLiteral("huffmanAvg"), TextAlgo::averageCodeLength(text, QStringLiteral("huffman")));
+        result.insert(QStringLiteral("shannonAvg"), TextAlgo::averageCodeLength(text, QStringLiteral("shannon")));
         return result;
     });
     m_watcher.setFuture(future);
@@ -288,6 +333,7 @@ void Lab7Controller::buildGraph(QObject *graphObject)
 
     graph->clear();
     m_rootNode.clear();
+    m_graphNodes.clear();
     m_nodeCount = 0;
 
     const Lab7TreeNode *root = m_treeModel.rootNode();
@@ -301,8 +347,20 @@ void Lab7Controller::buildGraph(QObject *graphObject)
             return nullptr;
 
         node->setProperty("label", treeNode->label);
-        if (qan::NodeItem *item = node->getItem())
+        qan::NodeItem *item = node->getItem();
+        if (item) {
             item->setProperty("ratio", 0.75);
+
+            // Текст узлов всегда чёрный, независимо от темы приложения.
+            qan::NodeStyle *style = item->getStyle();
+            if (!style) {
+                style = new qan::NodeStyle(item);
+                item->setStyle(style);
+            }
+            style->setLabelColor(QColor(Qt::black));
+        }
+
+        m_graphNodes.append(QPointer<QObject>(node));
         ++m_nodeCount;
 
         for (const auto &child : treeNode->children) {
@@ -319,13 +377,71 @@ void Lab7Controller::buildGraph(QObject *graphObject)
     m_rootNode = insertNode(root, nullptr);
 }
 
+namespace {
+
+struct BranchPlacement {
+    double x = 0.0;
+    int leaves = 0;
+};
+
+// Собственная раскладка: листья слева направо, узел — в центре своих детей.
+// Благодаря этому левый потомок всегда строго левее родителя, правый — строго правее.
+BranchPlacement placeBranch(const Lab7TreeNode *treeNode,
+                            QVector<QPointer<QObject>> &graphNodes,
+                            int &nodeIndex, double &nextLeafX,
+                            double y, int depth)
+{
+    if (!treeNode || nodeIndex >= graphNodes.size()) {
+        return {nextLeafX, 0};
+    }
+    ++nodeIndex;
+
+    if (treeNode->children.empty()) {
+        const double x = nextLeafX;
+        nextLeafX += 120.0;
+        if (auto *item = qobject_cast<QQuickItem *>(graphNodes.at(nodeIndex - 1).data())) {
+            item->setPosition(QPointF(x, y));
+        }
+        return {x, 1};
+    }
+
+    QVector<BranchPlacement> children;
+    children.reserve(static_cast<int>(treeNode->children.size()));
+    for (const auto &child : treeNode->children) {
+        children.append(placeBranch(child.get(), graphNodes, nodeIndex, nextLeafX,
+                                    y + 100.0, depth + 1));
+    }
+
+    double sum = 0.0;
+    int leaves = 0;
+    for (const BranchPlacement &child : children) {
+        sum += child.x;
+        leaves += child.leaves;
+    }
+    const double x = children.isEmpty() ? nextLeafX : sum / children.size();
+    if (auto *item = qobject_cast<QQuickItem *>(graphNodes.at(nodeIndex - 1).data())) {
+        item->setPosition(QPointF(x, y));
+    }
+    return {x, leaves};
+}
+
+} // namespace
+
 void Lab7Controller::applyLayout(QObject *layout)
 {
-    auto *root = qobject_cast<qan::Node *>(m_rootNode.data());
-    if (!root || !layout)
+    Q_UNUSED(layout)
+    if (!m_rootNode || m_graphNodes.isEmpty()) {
         return;
-    QMetaObject::invokeMethod(layout, "layout", Qt::DirectConnection,
-                              Q_ARG(qan::Node *, root));
+    }
+
+    const Lab7TreeNode *root = m_treeModel.rootNode();
+    if (!root) {
+        return;
+    }
+
+    int index = 0;
+    double nextLeafX = 40.0;
+    placeBranch(root, m_graphNodes, index, nextLeafX, 40.0, 0);
 }
 
 QObject *Lab7Controller::rootNode() const
@@ -336,19 +452,83 @@ QObject *Lab7Controller::rootNode() const
 void Lab7Controller::onAnalysisFinished()
 {
     setBusy(false);
-    const QVariantMap result = m_watcher.result();
+    m_analysis = m_watcher.result();
+    applyAnalysisResult(m_analysis);
+    emit analysisFinished();
+}
 
+void Lab7Controller::applyAnalysisResult(const QVariantMap &result)
+{
     m_normalizedText = result.value(QStringLiteral("normalized")).toString();
     m_charFreqModel.setRows(result.value(QStringLiteral("chars")).toList());
     m_wordFreqModel.setRows(result.value(QStringLiteral("words")).toList());
-    m_treeModel.setTree(result.value(QStringLiteral("tree")).toMap());
-
+    m_entropy = result.value(QStringLiteral("entropy")).toDouble();
+    m_huffmanAvgLength = result.value(QStringLiteral("huffmanAvg")).toDouble();
+    m_shannonAvgLength = result.value(QStringLiteral("shannonAvg")).toDouble();
     m_symbolCount = m_charFreqModel.rowCount();
     m_wordCount = m_wordFreqModel.rowCount();
+    applyMethod();
+}
+
+void Lab7Controller::applyMethod()
+{
+    const bool useShannon = m_method == QStringLiteral("shannon");
+    m_treeModel.setTree(m_analysis.value(useShannon ? QStringLiteral("shannonTree")
+                                                    : QStringLiteral("huffmanTree")).toMap());
+
+    const QVariantList huffmanCodes = m_analysis.value(QStringLiteral("huffmanCodes")).toList();
+    const QVariantList shannonCodes = m_analysis.value(QStringLiteral("shannonCodes")).toList();
+
+    QHash<QString, QString> shannonBySymbol;
+    for (const QVariant &item : shannonCodes) {
+        const QVariantMap row = item.toMap();
+        shannonBySymbol.insert(row.value(QStringLiteral("symbol")).toString(),
+                               row.value(QStringLiteral("code")).toString());
+    }
+
+    QVariantList charRows;
+    charRows.reserve(huffmanCodes.size());
+    for (const QVariant &item : huffmanCodes) {
+        const QVariantMap row = item.toMap();
+        QVariantMap updated = row;
+        if (!useShannon) {
+            updated.insert(QStringLiteral("code"), row.value(QStringLiteral("code")).toString());
+        } else {
+            updated.insert(QStringLiteral("code"),
+                           shannonBySymbol.value(row.value(QStringLiteral("symbol")).toString()));
+        }
+        charRows.append(updated);
+    }
+
+    QVariantList combinedRows;
+    combinedRows.reserve(huffmanCodes.size());
+    for (const QVariant &item : huffmanCodes) {
+        const QVariantMap row = item.toMap();
+        const QString symbol = row.value(QStringLiteral("symbol")).toString();
+        QVariantMap combined;
+        combined.insert(QStringLiteral("symbol"), symbol);
+        combined.insert(QStringLiteral("huffmanCode"), row.value(QStringLiteral("code")).toString());
+        combined.insert(QStringLiteral("shannonCode"), shannonBySymbol.value(symbol));
+        combined.insert(QStringLiteral("frequency"), row.value(QStringLiteral("frequency")).toDouble());
+        combinedRows.append(combined);
+    }
+
+    m_charFreqModel.setRows(charRows);
+    m_codesModel.setRows(combinedRows);
     m_nodeCount = 0;
     countNodes(m_treeModel.rootNode(), m_nodeCount);
 
-    emit analysisFinished();
+    const QString chosenLength = useShannon
+        ? QString::number(m_shannonAvgLength, 'f', 3)
+        : QString::number(m_huffmanAvgLength, 'f', 3);
+    m_comparisonText = QStringLiteral(
+        "Хаффман — снизу вверх: объединяет два наименьших веса, средняя длина %1 бит. "
+        "Шеннон–Фано — сверху вниз: делит символы на две группы с близкой суммой частот, "
+        "средняя длина %2 бит. Энтропия H = %3 бит/символ. Текущий метод: %4.")
+        .arg(QString::number(m_huffmanAvgLength, 'f', 3))
+        .arg(QString::number(m_shannonAvgLength, 'f', 3))
+        .arg(QString::number(m_entropy, 'f', 3))
+        .arg(chosenLength);
 }
 
 void Lab7Controller::setErrorText(const QString &value)
