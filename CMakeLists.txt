@@ -53,10 +53,16 @@ qt_add_qml_module(labsuite_qml
         src/core/labs/lab1/Lab1Algo.cpp
         src/core/labs/lab2/Lab2Algo.h
         src/core/labs/lab2/Lab2Algo.cpp
+        src/core/labs/lab3/PiecewiseAlgo.h
+        src/core/labs/lab3/PiecewiseAlgo.cpp
+        src/core/labs/lab3/NameAlgo.h
+        src/core/labs/lab3/NameAlgo.cpp
         src/bridges/Lab1Controller.h
         src/bridges/Lab1Controller.cpp
         src/bridges/Lab2Controller.h
         src/bridges/Lab2Controller.cpp
+        src/bridges/Lab3Controller.h
+        src/bridges/Lab3Controller.cpp
         src/external/Cxx2FlowService.h
         src/external/Cxx2FlowService.cpp
 )
@@ -74,6 +80,7 @@ target_include_directories(labsuite_qml PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/presets
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab1
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab2
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab3
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bridges
     ${CMAKE_CURRENT_SOURCE_DIR}/src/external
 )
