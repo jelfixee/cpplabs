@@ -5,6 +5,8 @@
 #include <QUrl>
 #include <QtGlobal>
 
+#include <QuickQanava>
+
 int main(int argc, char *argv[])
 {
     qputenv("QT_QUICK_CONTROLS_STYLE", "Material");
@@ -14,10 +16,13 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
 
     QQmlApplicationEngine engine;
+    QuickQanava::initialize(&engine);
 
     QStringList importPaths;
     importPaths << QStringLiteral("qrc:/");
     importPaths << QStringLiteral("qrc:/qt/qml");
+    importPaths << QCoreApplication::applicationDirPath();
+    importPaths << QCoreApplication::applicationDirPath() + QStringLiteral("/QuickQanava/src");
     importPaths << QCoreApplication::applicationDirPath() + QStringLiteral("/modules");
     for (const QString &path : engine.importPathList()) {
         if (!importPaths.contains(path))

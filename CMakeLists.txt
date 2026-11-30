@@ -67,6 +67,8 @@ qt_add_qml_module(labsuite_qml
         src/core/labs/lab5/DoubleBuildAlgo.cpp
         src/core/labs/lab6/SignalAlgo.h
         src/core/labs/lab6/SignalAlgo.cpp
+        src/core/labs/lab7/TextAlgo.h
+        src/core/labs/lab7/TextAlgo.cpp
         src/bridges/Lab1Controller.h
         src/bridges/Lab1Controller.cpp
         src/bridges/Lab2Controller.h
@@ -79,6 +81,8 @@ qt_add_qml_module(labsuite_qml
         src/bridges/Lab5Controller.cpp
         src/bridges/Lab6Controller.h
         src/bridges/Lab6Controller.cpp
+        src/bridges/Lab7Controller.h
+        src/bridges/Lab7Controller.cpp
         src/external/Cxx2FlowService.h
         src/external/Cxx2FlowService.cpp
 )
@@ -100,6 +104,7 @@ target_include_directories(labsuite_qml PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab4
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab5
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab6
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab7
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bridges
     ${CMAKE_CURRENT_SOURCE_DIR}/src/external
 )
@@ -113,6 +118,8 @@ target_link_libraries(labsuite_qml
         Qt6::QuickControls2
         Qt6::Charts
         Qt6::Concurrent
+        Qt6::Widgets
+        QuickQanava
         muparser::muparser
 )
 
@@ -120,7 +127,8 @@ qt_add_executable(LabSuite
     src/main.cpp
 )
 
-target_link_libraries(LabSuite PRIVATE labsuite_qml Qt6::Widgets)
+target_link_libraries(LabSuite PRIVATE labsuite_qml Qt6::Widgets QuickQanavaplugin QuickQanavaplugin_init)
+qt_import_qml_plugins(LabSuite)
 
 set_target_properties(LabSuite PROPERTIES
     BUILD_RPATH "\$ORIGIN/modules/LabSuite;\$ORIGIN/modules"
@@ -134,6 +142,7 @@ if(Catch2_FOUND)
         tests/core/lab1_algo_test.cpp
         tests/core/lab2_algo_test.cpp
         tests/core/lab4_algo_test.cpp
+        tests/core/lab7_algo_test.cpp
         src/core/parser/ParserService.cpp
         src/core/validation/ValidatorService.cpp
         src/core/labs/lab1/Lab1Algo.cpp
@@ -141,6 +150,7 @@ if(Catch2_FOUND)
         src/core/labs/lab4/HexWidthAlgo.cpp
         src/core/labs/lab4/FloatBitsAlgo.cpp
         src/core/labs/lab4/AsciiCategoryAlgo.cpp
+        src/core/labs/lab7/TextAlgo.cpp
     )
     target_include_directories(labsuite_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(labsuite_core_tests
