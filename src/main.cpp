@@ -1,0 +1,34 @@
+#include <QApplication>
+#include <QCoreApplication>
+#include <QQmlApplicationEngine>
+#include <QStringList>
+#include <QUrl>
+#include <QtGlobal>
+
+int main(int argc, char *argv[])
+{
+    qputenv("QT_QUICK_CONTROLS_STYLE", "Material");
+    qputenv("QT_QUICK_CONTROLS_MATERIAL_THEME", "Dark");
+    qputenv("QML_DISABLE_DISK_CACHE", "1");
+
+    QApplication app(argc, argv);
+
+    QQmlApplicationEngine engine;
+
+    QStringList importPaths;
+    importPaths << QStringLiteral("qrc:/");
+    importPaths << QStringLiteral("qrc:/qt/qml");
+    importPaths << QCoreApplication::applicationDirPath() + QStringLiteral("/modules");
+    for (const QString &path : engine.importPathList()) {
+        if (!importPaths.contains(path))
+            importPaths << path;
+    }
+    engine.setImportPathList(importPaths);
+
+    engine.loadFromModule("LabSuite", "Main");
+
+    if (engine.rootObjects().isEmpty())
+        return -1;
+
+    return app.exec();
+}

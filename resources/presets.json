@@ -1,0 +1,131 @@
+{
+  "lab1": [
+    {
+      "id": "lab1-sin-cos",
+      "name": "sin(x) vs cos(x)",
+      "payload": { "expr1": "sin(x)", "expr2": "cos(x)", "arg": "45", "degrees": true }
+    },
+    {
+      "id": "lab1-tan",
+      "name": "tan(x) vs sin(x)/cos(x)",
+      "payload": { "expr1": "tan(x)", "expr2": "sin(x)/cos(x)", "arg": "30", "degrees": true }
+    },
+    {
+      "id": "lab1-pyth",
+      "name": "sin^2+cos^2 vs 1",
+      "payload": { "expr1": "sin(x)^2 + cos(x)^2", "expr2": "1", "arg": "60", "degrees": true }
+    },
+    {
+      "id": "lab1-classic",
+      "name": "Классический вариант",
+      "payload": {
+        "expr1": "2*sin(3*pi - 2*x)^2 * cos(2*pi + 2*x)^2",
+        "expr2": "1/4 - 1/4*sin(5*pi/2 - 8*x)",
+        "arg": "45",
+        "degrees": true
+      }
+    }
+  ],
+  "lab2": [
+    {
+      "id": "lab2-origin",
+      "name": "Точка в начале",
+      "payload": { "x": "0", "y": "0" }
+    },
+    {
+      "id": "lab2-inside",
+      "name": "Внутри области",
+      "payload": { "x": "1", "y": "1" }
+    },
+    {
+      "id": "lab2-outside",
+      "name": "Снаружи области",
+      "payload": { "x": "5", "y": "5" }
+    }
+  ],
+  "lab3": [
+    {
+      "id": "lab3-piecewise-a",
+      "name": "Кусочная функция A",
+      "payload": { "x": "-2", "mode": "piecewise" }
+    },
+    {
+      "id": "lab3-piecewise-b",
+      "name": "Кусочная функция B",
+      "payload": { "x": "0.5", "mode": "piecewise" }
+    },
+    {
+      "id": "lab3-fio",
+      "name": "ФИО пример",
+      "payload": { "lastName": "Иванов", "firstName": "Иван", "middleName": "Иванович" }
+    }
+  ],
+  "lab4": [
+    {
+      "id": "lab4-hex",
+      "name": "Hex разряды: 255",
+      "payload": { "value": "255", "mode": "hex_digits" }
+    },
+    {
+      "id": "lab4-float",
+      "name": "Float bits: 3.14",
+      "payload": { "value": "3.14", "mode": "float_bits" }
+    },
+    {
+      "id": "lab4-ascii",
+      "name": "ASCII: 'A'",
+      "payload": { "value": "A", "mode": "ascii_category" }
+    }
+  ],
+  "lab5": [
+    {
+      "id": "lab5-simple",
+      "name": "12.375",
+      "payload": { "decimal": "12.375" }
+    },
+    {
+      "id": "lab5-negative",
+      "name": "-0.1",
+      "payload": { "decimal": "-0.1" }
+    },
+    {
+      "id": "lab5-large",
+      "name": "1024.5",
+      "payload": { "decimal": "1024.5" }
+    }
+  ],
+  "lab6": [
+    {
+      "id": "lab6-sin",
+      "name": "sin(t), 16 отсчётов",
+      "payload": { "expression": "sin(t)", "samples": "16", "minT": "0", "maxT": "6.28318" }
+    },
+    {
+      "id": "lab6-mix",
+      "name": "sin(t)+0.5*sin(3*t)",
+      "payload": { "expression": "sin(t)+0.5*sin(3*t)", "samples": "32", "minT": "0", "maxT": "6.28318" }
+    },
+    {
+      "id": "lab6-exp",
+      "name": "exp(-t)*sin(t)",
+      "payload": { "expression": "exp(-t)*sin(t)", "samples": "24", "minT": "0", "maxT": "5" }
+    }
+  ],
+  "lab7": [
+    {
+      "id": "lab7-short",
+      "name": "Короткий текст",
+      "payload": { "text": "hello world" }
+    },
+    {
+      "id": "lab7-ru",
+      "name": "Русский текст",
+      "payload": { "text": "Пример текста для анализа" }
+    },
+    {
+      "id": "lab7-repeat",
+      "name": "Повторы",
+      "payload": { "text": "aaabbccccdde" }
+    }
+  ]
+}
