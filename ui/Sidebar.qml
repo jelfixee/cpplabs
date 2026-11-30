@@ -21,7 +21,7 @@ Rectangle {
         { id: "settings", title: "Настройки" }
     ]
 
-    color: "#26282d"
+    color: Theme.sidebarColor
 
     ColumnLayout {
         anchors.fill: parent
@@ -83,7 +83,7 @@ Rectangle {
             }
             Label {
                 text: "Версия: " + Qt.application.version
-                color: "#bdbdbd"
+                color: Theme.mutedTextColor
             }
             Label {
                 Layout.fillWidth: true

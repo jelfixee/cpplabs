@@ -8,7 +8,7 @@ Page {
 
     title: "Настройки"
 
-    background: Rectangle { color: "#1e1f22" }
+    background: Rectangle { color: Theme.backgroundColor }
 
     header: Label {
         text: root.title
@@ -25,7 +25,7 @@ Page {
         Label {
             Layout.fillWidth: true
             text: "Пути к внешним инструментам сохраняются в QSettings и используются сервисами приложения."
-            color: "#bdbdbd"
+            color: Theme.mutedTextColor
             wrapMode: Text.Wrap
         }
 
@@ -39,7 +39,7 @@ Page {
                 columnSpacing: 12
                 rowSpacing: 10
 
-                Label { text: "Путь к cxx2flow"; color: "#d0d0d0" }
+                Label { text: "Путь к cxx2flow"; color: Theme.secondaryTextColor }
                 TextField {
                     id: cxx2flowField
                     Layout.fillWidth: true
@@ -48,7 +48,7 @@ Page {
                     onEditingFinished: SettingsService.cxx2flowPath = text
                 }
 
-                Label { text: "Путь к dot (Graphviz)"; color: "#d0d0d0" }
+                Label { text: "Путь к dot (Graphviz)"; color: Theme.secondaryTextColor }
                 TextField {
                     id: dotField
                     Layout.fillWidth: true
@@ -67,7 +67,7 @@ Page {
                 anchors.fill: parent
                 spacing: 12
 
-                Label { text: "Режим интерфейса:"; color: "#d0d0d0" }
+                Label { text: "Режим интерфейса:"; color: Theme.secondaryTextColor }
                 ComboBox {
                     id: themeCombo
                     Layout.preferredWidth: 220
@@ -103,7 +103,7 @@ Page {
             Label {
                 Layout.fillWidth: true
                 text: "Текущая тема: " + (SettingsService.theme === "light" ? "светлая" : "тёмная")
-                color: "#9e9e9e"
+                color: Theme.secondaryTextColor
                 horizontalAlignment: Text.AlignRight
             }
         }

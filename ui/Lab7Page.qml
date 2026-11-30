@@ -12,6 +12,9 @@ Page {
     Lab7Controller {
         id: controller
         objectName: "lab7Controller"
+        nodeLabelColor: Theme.textColor
+        nodeBackColor: Theme.surfaceColor
+        nodeBorderColor: Theme.borderColor
         onAnalysisFinished: root.rebuildGraph()
     }
 
@@ -22,7 +25,7 @@ Page {
         }
     }
 
-    background: Rectangle { color: "#1e1f22" }
+    background: Rectangle { color: Theme.backgroundColor }
 
     header: Label {
         text: root.title
@@ -54,8 +57,10 @@ Page {
 
     function rebuildGraph() {
         controller.buildGraph(huffmanGraph)
-        controller.applyLayout(treeLayout)
+        // Программная раскладка: корень сверху, потомки по уровням ниже.
+        controller.applyLayout()
         graphView.fitContentInView()
+        Qt.callLater(function() { graphView.fitContentInView() })
         methodCombo.currentIndex = controller.method === "shannon" ? 1 : 0
     }
 
@@ -76,7 +81,7 @@ Page {
             Layout.fillWidth: true
             spacing: 8
 
-            Label { text: "Текст:"; color: "#d0d0d0" }
+            Label { text: "Текст:"; color: Theme.secondaryTextColor }
 
             Button {
                 text: "Загрузить файл..."
@@ -90,7 +95,7 @@ Page {
                 onClicked: root.analyze()
             }
 
-            Label { text: "Метод:"; color: "#d0d0d0" }
+            Label { text: "Метод:"; color: Theme.secondaryTextColor }
 
             ComboBox {
                 id: methodCombo
@@ -112,7 +117,7 @@ Page {
                 text: "Символов: " + controller.symbolCount +
                       "  |  Слов: " + controller.wordCount +
                       "  |  Узлов: " + controller.nodeCount
-                color: "#9e9e9e"
+                color: Theme.secondaryTextColor
                 font.pixelSize: 12
             }
         }
@@ -124,12 +129,12 @@ Page {
             Layout.minimumHeight: 60
             placeholderText: "Введите текст или загрузите файл..."
             wrapMode: Text.WrapAnywhere
-            color: "#e0e0e0"
-            selectedTextColor: "#ffffff"
-            selectionColor: "#1565c0"
+            color: Theme.textColor
+            selectedTextColor: Theme.selectedTextColor
+            selectionColor: Theme.selectionColor
             background: Rectangle {
-                color: "#2b2d33"
-                border.color: "#3a3d44"
+                color: Theme.surfaceAltColor
+                border.color: Theme.borderColor
                 border.width: 1
                 radius: 3
             }
@@ -150,7 +155,7 @@ Page {
             Label {
                 Layout.fillWidth: true
                 text: controller.errorText
-                color: "#e57373"
+                color: Theme.errorColor
                 wrapMode: Text.Wrap
             }
         }
@@ -161,14 +166,14 @@ Page {
 
             Label {
                 text: "Энтропия H = " + controller.entropy.toFixed(3) + " бит/символ"
-                color: "#4fc3f7"
+                color: Theme.infoColor
                 font.pixelSize: 13
                 font.bold: true
             }
             Label {
                 text: "Средняя длина: Хаффман " + controller.huffmanAvgLength.toFixed(3) +
                       " | Шеннон–Фано " + controller.shannonAvgLength.toFixed(3)
-                color: "#cfd2da"
+                color: Theme.secondaryTextColor
                 font.pixelSize: 13
             }
             Item { Layout.fillWidth: true }
@@ -178,7 +183,7 @@ Page {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: controller.comparisonText
-            color: "#9e9e9e"
+            color: Theme.secondaryTextColor
             font.pixelSize: 11
         }
 
@@ -190,8 +195,8 @@ Page {
             Rectangle {
                 SplitView.preferredWidth: 440
                 SplitView.minimumWidth: 260
-                color: "#27292e"
-                border.color: "#3a3d44"
+                color: Theme.surfaceColor
+                border.color: Theme.borderColor
                 border.width: 1
                 radius: 4
 
@@ -202,7 +207,7 @@ Page {
 
                     Label {
                         text: "Частоты и коды (" + controller.symbolCount + ")"
-                        color: "#d0d0d0"
+                        color: Theme.secondaryTextColor
                         font.bold: true
                         font.pixelSize: 13
                     }
@@ -214,14 +219,14 @@ Page {
                         clip: true
                         delegate: Rectangle {
                             implicitHeight: 24
-                            color: "#33363d"
-                            border.color: "#3a3d44"
+                            color: Theme.tableHeaderColor
+                            border.color: Theme.borderColor
                             Label {
                                 anchors.fill: parent
                                 anchors.leftMargin: 6
                                 verticalAlignment: Text.AlignVCenter
                                 text: display
-                                color: "#e0e0e0"
+                                color: Theme.textColor
                                 font.bold: true
                                 font.pixelSize: 11
                             }
@@ -247,14 +252,14 @@ Page {
                             required property var display
 
                             implicitHeight: 22
-                            color: row % 2 === 0 ? "#2b2d33" : "#27292e"
-                            border.color: "#3a3d44"
+                            color: row % 2 === 0 ? Theme.surfaceAltColor : Theme.surfaceColor
+                            border.color: Theme.borderColor
                             Label {
                                 anchors.fill: parent
                                 anchors.leftMargin: 6
                                 verticalAlignment: Text.AlignVCenter
                                 text: display !== undefined ? String(display) : ""
-                                color: column === 3 ? "#a5d6a7" : "#e0e0e0"
+                                color: column === 3 ? Theme.successColor : Theme.textColor
                                 font.pixelSize: 11
                                 elide: Text.ElideRight
                             }
@@ -263,7 +268,7 @@ Page {
 
                     Label {
                         text: "Сравнение кодов"
-                        color: "#d0d0d0"
+                        color: Theme.secondaryTextColor
                         font.bold: true
                         font.pixelSize: 13
                         Layout.topMargin: 4
@@ -288,14 +293,14 @@ Page {
                             required property var display
 
                             implicitHeight: 22
-                            color: row % 2 === 0 ? "#2b2d33" : "#27292e"
-                            border.color: "#3a3d44"
+                            color: row % 2 === 0 ? Theme.surfaceAltColor : Theme.surfaceColor
+                            border.color: Theme.borderColor
                             Label {
                                 anchors.fill: parent
                                 anchors.leftMargin: 6
                                 verticalAlignment: Text.AlignVCenter
                                 text: display !== undefined ? String(display) : ""
-                                color: column === 1 ? "#81d4fa" : (column === 2 ? "#ffcc80" : "#e0e0e0")
+                                color: column === 1 ? Theme.infoColor : (column === 2 ? Theme.warningColor : Theme.textColor)
                                 font.pixelSize: 11
                                 font.family: column === 1 || column === 2 ? "monospace" : ""
                                 elide: Text.ElideRight
@@ -305,7 +310,7 @@ Page {
 
                     Label {
                         text: "Частоты слов (" + controller.wordCount + ")"
-                        color: "#d0d0d0"
+                        color: Theme.secondaryTextColor
                         font.bold: true
                         font.pixelSize: 13
                         Layout.topMargin: 4
@@ -330,14 +335,14 @@ Page {
                             required property var display
 
                             implicitHeight: 22
-                            color: row % 2 === 0 ? "#2b2d33" : "#27292e"
-                            border.color: "#3a3d44"
+                            color: row % 2 === 0 ? Theme.surfaceAltColor : Theme.surfaceColor
+                            border.color: Theme.borderColor
                             Label {
                                 anchors.fill: parent
                                 anchors.leftMargin: 6
                                 verticalAlignment: Text.AlignVCenter
                                 text: display !== undefined ? String(display) : ""
-                                color: "#e0e0e0"
+                                color: Theme.textColor
                                 font.pixelSize: 11
                                 elide: Text.ElideRight
                             }
@@ -349,8 +354,8 @@ Page {
             Rectangle {
                 SplitView.fillWidth: true
                 SplitView.minimumWidth: 300
-                color: "#27292e"
-                border.color: "#3a3d44"
+                color: Theme.surfaceColor
+                border.color: Theme.borderColor
                 border.width: 1
                 radius: 4
                 clip: true
@@ -365,10 +370,6 @@ Page {
                         id: huffmanGraph
                         objectName: "huffmanGraph"
                         parent: graphView
-
-                        Qan.OrgTreeLayout {
-                            id: treeLayout
-                        }
                     }
                 }
 
@@ -387,7 +388,7 @@ Page {
                     anchors.margins: 8
                     z: 2
                     text: "0 — левая ветвь, 1 — правая ветвь (чёрный текст)"
-                    color: "#616161"
+                    color: Theme.secondaryTextColor
                     font.pixelSize: 12
                 }
             }

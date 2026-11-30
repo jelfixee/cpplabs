@@ -12,8 +12,8 @@ Rectangle {
     signal presetLoaded(var payload)
 
     implicitHeight: content.implicitHeight + 16
-    color: "#2b2d33"
-    border.color: "#3a3d44"
+    color: Theme.surfaceAltColor
+    border.color: Theme.borderColor
     border.width: 1
     radius: 4
 

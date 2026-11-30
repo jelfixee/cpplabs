@@ -38,8 +38,8 @@ ColumnLayout {
         background: Rectangle {
             implicitHeight: 40
             radius: 4
-            color: "#2b2d31"
-            border.color: root.showError ? "#e57373" : (field.activeFocus ? "#4fc3f7" : "#3a3d44")
+            color: Theme.surfaceAltColor
+            border.color: root.showError ? Theme.errorColor : (field.activeFocus ? Theme.infoColor : Theme.borderColor)
             border.width: 1
         }
     }
@@ -48,7 +48,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.showError
         text: root.errorText
-        color: "#e57373"
+        color: Theme.errorColor
         font.pixelSize: 12
         wrapMode: Text.Wrap
     }

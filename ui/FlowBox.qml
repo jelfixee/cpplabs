@@ -7,21 +7,21 @@ Rectangle {
     id: root
 
     property string caption: ""
-    property color boxColor: "#37474f"
+    property color boxColor: Theme.flowBoxColor
     property bool decision: false
 
     implicitWidth: 220
     implicitHeight: decision ? 66 : 42
     radius: decision ? 8 : 5
     color: root.boxColor
-    border.color: "#78909c"
+    border.color: Theme.borderColor
     border.width: decision ? 2 : 1
 
     Label {
         anchors.centerIn: parent
         width: parent.width - 16
         text: root.caption
-        color: "#ffffff"
+        color: Theme.flowTextColor
         font.pixelSize: 12
         font.bold: root.decision
         wrapMode: Text.Wrap

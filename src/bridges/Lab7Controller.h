@@ -2,6 +2,7 @@
 
 #include <QAbstractItemModel>
 #include <QAbstractTableModel>
+#include <QColor>
 #include <QFutureWatcher>
 #include <QObject>
 #include <QPointer>
@@ -104,6 +105,10 @@ public:
     Q_PROPERTY(double shannonAvgLength READ shannonAvgLength NOTIFY analysisFinished)
     Q_PROPERTY(QString method READ method WRITE setMethod NOTIFY methodChanged)
     Q_PROPERTY(QString comparisonText READ comparisonText NOTIFY analysisFinished)
+    // Цвета узлов задаются темой из QML; дерево доступно только для просмотра.
+    Q_PROPERTY(QColor nodeLabelColor READ nodeLabelColor WRITE setNodeLabelColor NOTIFY nodeColorsChanged)
+    Q_PROPERTY(QColor nodeBackColor READ nodeBackColor WRITE setNodeBackColor NOTIFY nodeColorsChanged)
+    Q_PROPERTY(QColor nodeBorderColor READ nodeBorderColor WRITE setNodeBorderColor NOTIFY nodeColorsChanged)
 
     QAbstractTableModel *charFreqModel();
     QAbstractTableModel *wordFreqModel();
@@ -121,11 +126,18 @@ public:
     QString method() const;
     QString comparisonText() const;
 
+    QColor nodeLabelColor() const;
+    QColor nodeBackColor() const;
+    QColor nodeBorderColor() const;
+    void setNodeLabelColor(const QColor &value);
+    void setNodeBackColor(const QColor &value);
+    void setNodeBorderColor(const QColor &value);
+
     Q_INVOKABLE void setMethod(const QString &method);
     Q_INVOKABLE void analyze(QString text);
     Q_INVOKABLE QString chooseFile();
     Q_INVOKABLE void buildGraph(QObject *graph);
-    Q_INVOKABLE void applyLayout(QObject *layout);
+    Q_INVOKABLE void applyLayout();
     Q_INVOKABLE QObject *rootNode() const;
 
 signals:
@@ -133,11 +145,13 @@ signals:
     void errorTextChanged();
     void busyChanged();
     void methodChanged();
+    void nodeColorsChanged();
 
 private:
     void onAnalysisFinished();
     void applyAnalysisResult(const QVariantMap &result);
     void applyMethod();
+    void applyNodeColors();
     void setErrorText(const QString &value);
     void setBusy(bool value);
     void countNodes(const Lab7TreeNode *node, int &counter) const;
@@ -147,6 +161,9 @@ private:
     QString m_errorText;
     QString m_method = QStringLiteral("huffman");
     QString m_comparisonText;
+    QColor m_nodeLabelColor = QColor(Qt::white);
+    QColor m_nodeBackColor = QColor(QStringLiteral("#37474f"));
+    QColor m_nodeBorderColor = QColor(QStringLiteral("#78909c"));
     QVariantMap m_analysis;
     bool m_busy = false;
     int m_symbolCount = 0;

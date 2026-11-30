@@ -20,7 +20,7 @@ Page {
         onTestPointsChanged: root.fillTestPoints()
     }
 
-    background: Rectangle { color: "#1e1f22" }
+    background: Rectangle { color: Theme.backgroundColor }
 
     header: Label {
         text: root.title
@@ -135,7 +135,7 @@ Page {
                     columnSpacing: 8
                     rowSpacing: 4
 
-                    Label { text: "f1(x):"; color: "#d0d0d0" }
+                    Label { text: "f1(x):"; color: Theme.secondaryTextColor }
                     ValidatedTextField {
                         id: expr1Field
                         Layout.fillWidth: true
@@ -143,7 +143,7 @@ Page {
                         placeholderText: "[-2π, -π)"
                         validatorCallback: function(text) { return controller.validatePiecewiseExpression(text) }
                     }
-                    Label { text: "f2(x):"; color: "#d0d0d0" }
+                    Label { text: "f2(x):"; color: Theme.secondaryTextColor }
                     ValidatedTextField {
                         id: expr2Field
                         Layout.fillWidth: true
@@ -151,7 +151,7 @@ Page {
                         placeholderText: "[-π, π)"
                         validatorCallback: function(text) { return controller.validatePiecewiseExpression(text) }
                     }
-                    Label { text: "f3(x):"; color: "#d0d0d0" }
+                    Label { text: "f3(x):"; color: Theme.secondaryTextColor }
                     ValidatedTextField {
                         id: expr3Field
                         Layout.fillWidth: true
@@ -170,7 +170,7 @@ Page {
                         objectName: "piecewiseErrorLabel"
                         visible: controller.piecewiseError.length > 0
                         text: controller.piecewiseError
-                        color: "#e57373"
+                        color: Theme.errorColor
                         font.pixelSize: 12
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
@@ -196,17 +196,17 @@ Page {
                     Layout.minimumHeight: 240
                     antialiasing: true
                     title: "Кусочно-заданная функция"
-                    titleColor: "#e0e0e0"
-                    backgroundColor: "#27292e"
-                    legend.labelColor: "#e0e0e0"
+                    titleColor: Theme.textColor
+                    backgroundColor: Theme.surfaceColor
+                    legend.labelColor: Theme.textColor
 
                     ValueAxis {
                         id: xAxis
                         min: -6.5
                         max: 6.5
                         titleText: "x"
-                        labelsColor: "#dddddd"
-                        gridLineColor: "#3a3d44"
+                        labelsColor: Theme.chartLabelColor
+                        gridLineColor: Theme.chartGridColor
                     }
 
                     ValueAxis {
@@ -214,8 +214,8 @@ Page {
                         min: -4
                         max: 4
                         titleText: "y"
-                        labelsColor: "#dddddd"
-                        gridLineColor: "#3a3d44"
+                        labelsColor: Theme.chartLabelColor
+                        gridLineColor: Theme.chartGridColor
                     }
 
                     LineSeries {
@@ -224,7 +224,7 @@ Page {
                         name: "[-2π, -π)"
                         axisX: xAxis
                         axisY: yAxis
-                        color: "#ef5350"
+                        color: Theme.chartLineRed
                         width: 2
                     }
 
@@ -234,7 +234,7 @@ Page {
                         name: "[-π, π)"
                         axisX: xAxis
                         axisY: yAxis
-                        color: "#66bb6a"
+                        color: Theme.chartLineGreen
                         width: 2
                     }
 
@@ -244,7 +244,7 @@ Page {
                         name: "[π, 2π]"
                         axisX: xAxis
                         axisY: yAxis
-                        color: "#42a5f5"
+                        color: Theme.chartLineBlue
                         width: 2
                     }
 
@@ -263,8 +263,8 @@ Page {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 150
-                    color: "#27292e"
-                    border.color: "#3a3d44"
+                    color: Theme.surfaceColor
+                    border.color: Theme.borderColor
                     radius: 4
 
                     ColumnLayout {
@@ -275,14 +275,14 @@ Page {
                         Label {
                             text: "Тестовые точки"
                             font.bold: true
-                            color: "#e0e0e0"
+                            color: Theme.textColor
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 8
-                            Label { text: "x"; color: "#bbbbbb"; font.bold: true; Layout.preferredWidth: 140 }
-                            Label { text: "y"; color: "#bbbbbb"; font.bold: true; Layout.fillWidth: true }
+                            Label { text: "x"; color: Theme.secondaryTextColor; font.bold: true; Layout.preferredWidth: 140 }
+                            Label { text: "y"; color: Theme.secondaryTextColor; font.bold: true; Layout.fillWidth: true }
                         }
 
                         ListView {
@@ -295,14 +295,14 @@ Page {
                             delegate: Rectangle {
                                 width: testPointsView.width
                                 height: 26
-                                color: index % 2 === 0 ? "#2b2d33" : "#27292e"
+                                color: index % 2 === 0 ? Theme.surfaceAltColor : Theme.surfaceColor
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 4
                                     anchors.rightMargin: 4
                                     spacing: 8
-                                    Label { text: model.xText; color: "#e0e0e0"; Layout.preferredWidth: 140; font.pixelSize: 11 }
-                                    Label { text: model.yText; color: "#e0e0e0"; Layout.fillWidth: true; font.pixelSize: 11 }
+                                    Label { text: model.xText; color: Theme.textColor; Layout.preferredWidth: 140; font.pixelSize: 11 }
+                                    Label { text: model.yText; color: Theme.textColor; Layout.fillWidth: true; font.pixelSize: 11 }
                                 }
                             }
                         }
@@ -373,99 +373,119 @@ Page {
                     objectName: "nameErrorLabel"
                     visible: controller.nameError.length > 0
                     text: controller.nameError
-                    color: "#e57373"
+                    color: Theme.errorColor
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 150
-                    color: "#27292e"
-                    border.color: "#3a3d44"
-                    radius: 4
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 6
-
-                        Label { text: "Результаты анализа"; font.bold: true; font.pixelSize: 15; color: "#e0e0e0" }
-
-                        Label {
-                            objectName: "initialsLabel"
-                            text: "Инициалы: " + (controller.initials.length > 0 ? controller.initials : "—")
-                            color: "#e0e0e0"
-                            font.pixelSize: 13
-                        }
-
-                        Label {
-                            objectName: "aIndexesLabel"
-                            Layout.fillWidth: true
-                            wrapMode: Text.Wrap
-                            text: "Индексы '" + letter1Field.text + "': " +
-                                  (controller.letter1Indexes.length > 0 ? controller.letter1Indexes.join(", ") : "не найдено")
-                            color: "#e0e0e0"
-                            font.pixelSize: 13
-                        }
-
-                        Label {
-                            objectName: "hasYuLabel"
-                            text: "Индексы '" + letter2Field.text + "': " +
-                                  (controller.letter2Indexes.length > 0 ? controller.letter2Indexes.join(", ") : "не найдено")
-                            color: "#e0e0e0"
-                            font.pixelSize: 13
-                        }
-                    }
-                }
-
-                Rectangle {
+                // Результаты слева, блок-схема справа. Обе колонки делят
+                // доступную ширину и сохраняют читаемый минимум при ресайзе.
+                RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 230
-                    color: "#27292e"
-                    border.color: "#3a3d44"
-                    radius: 4
-                    clip: true
+                    spacing: 12
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 4
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 320
+                        Layout.minimumWidth: 240
+                        color: Theme.surfaceColor
+                        border.color: Theme.borderColor
+                        radius: 4
 
-                        Label {
-                            text: "Блок-схема анализа ФИО"
-                            font.bold: true
-                            font.pixelSize: 13
-                            color: "#e0e0e0"
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            spacing: 6
+
+                            Label { text: "Результаты анализа"; font.bold: true; font.pixelSize: 15; color: Theme.textColor }
+
+                            Label {
+                                objectName: "initialsLabel"
+                                text: "Инициалы: " + (controller.initials.length > 0 ? controller.initials : "—")
+                                color: Theme.textColor
+                                font.pixelSize: 13
+                            }
+
+                            Label {
+                                objectName: "aIndexesLabel"
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                text: "Индексы '" + letter1Field.text + "': " +
+                                      (controller.letter1Indexes.length > 0 ? controller.letter1Indexes.join(", ") : "не найдено")
+                                color: Theme.textColor
+                                font.pixelSize: 13
+                            }
+
+                            Label {
+                                objectName: "hasYuLabel"
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                text: "Индексы '" + letter2Field.text + "': " +
+                                      (controller.letter2Indexes.length > 0 ? controller.letter2Indexes.join(", ") : "не найдено")
+                                color: Theme.textColor
+                                font.pixelSize: 13
+                            }
+
+                            Item { Layout.fillHeight: true }
                         }
+                    }
 
-                        Flickable {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            contentWidth: nameFlow.implicitWidth
-                            contentHeight: nameFlow.implicitHeight
-                            clip: true
+                    Rectangle {
+                        id: flowPane
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 420
+                        Layout.minimumWidth: 260
+                        color: Theme.surfaceColor
+                        border.color: Theme.borderColor
+                        radius: 4
+                        clip: true
 
-                            ColumnLayout {
-                                id: nameFlow
-                                spacing: 2
-                                width: 280
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 4
 
-                                FlowBox { caption: "Ввод ФИО"; boxColor: "#455a64"; Layout.alignment: Qt.AlignHCenter }
-                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: "#78909c" }
-                                FlowBox { caption: "Разбить на слова по пробелам"; Layout.alignment: Qt.AlignHCenter }
-                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: "#78909c" }
-                                FlowBox { caption: "Взять первые буквы → инициалы"; Layout.alignment: Qt.AlignHCenter }
-                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: "#78909c" }
-                                FlowBox {
-                                    caption: "Поиск букв '" + letter1Field.text + "' и '" + letter2Field.text + "'"
-                                    decision: true
-                                    boxColor: "#6d4c41"
-                                    Layout.alignment: Qt.AlignHCenter
+                            Label {
+                                text: "Блок-схема анализа ФИО"
+                                font.bold: true
+                                font.pixelSize: 13
+                                color: Theme.textColor
+                            }
+
+                            Flickable {
+                                id: nameFlowView
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                // Ширина контента следует за панелью: схема не выходит
+                                // за границы блока и прокручивается только при необходимости.
+                                contentWidth: Math.max(nameFlow.implicitWidth, nameFlow.width)
+                                contentHeight: nameFlow.implicitHeight
+                                clip: true
+
+                                ColumnLayout {
+                                    id: nameFlow
+                                    spacing: 2
+                                    width: Math.max(220, nameFlowView.width)
+
+                                    FlowBox { caption: "Ввод ФИО"; boxColor: Theme.flowStartColor; Layout.alignment: Qt.AlignHCenter }
+                                    Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                    FlowBox { caption: "Разбить на слова по пробелам"; Layout.alignment: Qt.AlignHCenter }
+                                    Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                    FlowBox { caption: "Взять первые буквы → инициалы"; Layout.alignment: Qt.AlignHCenter }
+                                    Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                    FlowBox {
+                                        caption: "Поиск букв '" + letter1Field.text + "' и '" + letter2Field.text + "'"
+                                        decision: true
+                                        boxColor: Theme.flowDecisionColor
+                                        Layout.alignment: Qt.AlignHCenter
+                                    }
+                                    Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                    FlowBox { caption: "Вывести индексы и признак"; boxColor: Theme.flowSuccessColor; Layout.alignment: Qt.AlignHCenter }
                                 }
-                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: "#78909c" }
-                                FlowBox { caption: "Вывести индексы и признак"; boxColor: "#2e7d32"; Layout.alignment: Qt.AlignHCenter }
                             }
                         }
                     }

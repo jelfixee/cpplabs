@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QFutureWatcher>
 #include <QObject>
 #include <QString>
 #include <QVariantList>
@@ -15,12 +16,15 @@ class Lab2Controller : public QObject
 
 public:
     explicit Lab2Controller(QObject *parent = nullptr);
+    ~Lab2Controller() override;
 
     Q_PROPERTY(double pointX READ pointX WRITE setPointX NOTIFY pointXChanged)
     Q_PROPERTY(double pointY READ pointY WRITE setPointY NOTIFY pointYChanged)
     Q_PROPERTY(bool inside READ inside NOTIFY insideChanged)
     Q_PROPERTY(QVariantList regionPoints READ regionPoints NOTIFY regionPointsChanged)
-    Q_PROPERTY(QVariantList regionGridPoints READ regionGridPoints NOTIFY regionGridPointsChanged)
+    // Замыкающий контур области в координатах графика: верхняя и нижняя границы
+    // для каждого x. Один полигон вместо thousand точечных маркеров.
+    Q_PROPERTY(QVariantList regionContour READ regionContour NOTIFY regionContourChanged)
     Q_PROPERTY(QString regionExpression READ regionExpression WRITE setRegionExpression
                NOTIFY regionExpressionChanged)
     Q_PROPERTY(QString resultText READ resultText NOTIFY resultTextChanged)
@@ -29,7 +33,7 @@ public:
     double pointY() const;
     bool inside() const;
     QVariantList regionPoints() const;
-    QVariantList regionGridPoints() const;
+    QVariantList regionContour() const;
     QString regionExpression() const;
     QString resultText() const;
 
@@ -48,23 +52,28 @@ signals:
     void pointYChanged();
     void insideChanged();
     void regionPointsChanged();
-    void regionGridPointsChanged();
+    void regionContourChanged();
     void regionExpressionChanged();
     void resultTextChanged();
 
 private:
     static QVariantList buildRegionPoints();
-    void rebuildRegionGrid();
+    void scheduleContourRebuild();
+    void onContourReady();
     void setInside(bool value);
-    void setRegionGridPoints(const QVariantList &points);
+    void setRegionContour(const QVariantList &points);
     void setResultText(const QString &text);
 
     double m_pointX = 0.5;
     double m_pointY = 0.5;
     bool m_inside = false;
     QVariantList m_regionPoints;
-    QVariantList m_regionGridPoints;
+    QVariantList m_regionContour;
     QString m_regionExpression = Lab2Algo::defaultExpression();
+    QString m_contourExpression;
+    QString m_computingExpression;
+    bool m_contourRunning = false;
     QString m_resultText;
     ValidatorService m_validator;
+    QFutureWatcher<QVariantList> m_contourWatcher;
 };

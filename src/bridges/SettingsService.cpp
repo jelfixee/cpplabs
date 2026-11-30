@@ -13,9 +13,13 @@ constexpr char kDefaultDot[] = "dot";
 constexpr char kDefaultTheme[] = "dark";
 }
 
+SettingsService *SettingsService::s_instance = nullptr;
+
 SettingsService::SettingsService(QObject *parent)
     : QObject(parent)
 {
+    s_instance = this;
+
     QSettings settings(QSettings::UserScope,
                        QString::fromLatin1(kOrganization),
                        QString::fromLatin1(kApplication));
@@ -28,6 +32,11 @@ SettingsService::SettingsService(QObject *parent)
     if (m_theme != QStringLiteral("light") && m_theme != QStringLiteral("dark")) {
         m_theme = QString::fromLatin1(kDefaultTheme);
     }
+}
+
+SettingsService *SettingsService::instance()
+{
+    return s_instance;
 }
 
 QString SettingsService::cxx2flowPath() const

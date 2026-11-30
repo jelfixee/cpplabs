@@ -24,7 +24,7 @@ Page {
     property real yMax: 1.5
     property string boundsError: ""
 
-    background: Rectangle { color: "#1e1f22" }
+    background: Rectangle { color: Theme.backgroundColor }
 
     header: Label {
         text: root.title
@@ -100,7 +100,7 @@ Page {
             if (!line || line.length < 2) continue
             const ls = chart.createSeries(ChartView.SeriesTypeLine, "q" + i, axisX, axisY)
             ls.objectName = "quantLevel"
-            ls.color = "#334455"
+            ls.color = Theme.chartGridColor
             ls.width = 1
             ls.opacity = 0.35
             ls.useOpenGL = false
@@ -182,7 +182,7 @@ Page {
             columnSpacing: 8
             rowSpacing: 6
 
-            Label { text: "f(t):"; color: "#d0d0d0" }
+            Label { text: "f(t):"; color: Theme.secondaryTextColor }
             ValidatedTextField {
                 id: exprField
                 Layout.fillWidth: true
@@ -192,7 +192,7 @@ Page {
                 validatorCallback: function(text) { return controller.validateExpr(text) }
             }
 
-            Label { text: "Метод:"; color: "#d0d0d0" }
+            Label { text: "Метод:"; color: Theme.secondaryTextColor }
             ComboBox {
                 id: methodCombo
                 Layout.fillWidth: true
@@ -200,7 +200,7 @@ Page {
                 currentIndex: 0
             }
 
-            Label { text: "a:"; color: "#d0d0d0" }
+            Label { text: "a:"; color: Theme.secondaryTextColor }
             ValidatedTextField {
                 id: aField
                 Layout.preferredWidth: 90
@@ -209,7 +209,7 @@ Page {
                 validatorCallback: function(text) { return controller.validateNumber(text) }
             }
 
-            Label { text: "b:"; color: "#d0d0d0" }
+            Label { text: "b:"; color: Theme.secondaryTextColor }
             ValidatedTextField {
                 id: bField
                 Layout.preferredWidth: 90
@@ -218,7 +218,7 @@ Page {
                 validatorCallback: function(text) { return controller.validateNumber(text) }
             }
 
-            Label { text: "Частота:"; color: "#d0d0d0" }
+            Label { text: "Частота:"; color: Theme.secondaryTextColor }
             ValidatedTextField {
                 id: freqField
                 Layout.preferredWidth: 90
@@ -233,7 +233,7 @@ Page {
                 }
             }
 
-            Label { text: "Шаг квант.:"; color: "#d0d0d0" }
+            Label { text: "Шаг квант.:"; color: Theme.secondaryTextColor }
             ValidatedTextField {
                 id: stepQuantField
                 Layout.preferredWidth: 90
@@ -274,7 +274,7 @@ Page {
                 Layout.fillWidth: true
                 visible: controller.errorText.length > 0 || root.boundsError.length > 0
                 text: controller.errorText.length > 0 ? controller.errorText : root.boundsError
-                color: "#e57373"
+                color: Theme.errorColor
                 wrapMode: Text.Wrap
             }
         }
@@ -283,9 +283,9 @@ Page {
             Layout.fillWidth: true
             spacing: 16
 
-            Label { text: "MSE: " + controller.mse.toFixed(6); color: "#cfd2da"; font.pixelSize: 13 }
-            Label { text: "Max |Δ|: " + controller.maxDelta.toFixed(6); color: "#cfd2da"; font.pixelSize: 13 }
-            Label { text: "Теор. max квант.: " + controller.theorMaxDelta.toFixed(6); color: "#9e9e9e"; font.pixelSize: 13 }
+            Label { text: "MSE: " + controller.mse.toFixed(6); color: Theme.secondaryTextColor; font.pixelSize: 13 }
+            Label { text: "Max |Δ|: " + controller.maxDelta.toFixed(6); color: Theme.secondaryTextColor; font.pixelSize: 13 }
+            Label { text: "Теор. max квант.: " + controller.theorMaxDelta.toFixed(6); color: Theme.secondaryTextColor; font.pixelSize: 13 }
             Item { Layout.fillWidth: true }
             Button {
                 text: "Сбросить масштаб"
@@ -305,20 +305,20 @@ Page {
                 SplitView.minimumHeight: 260
                 antialiasing: true
                 legend.visible: true
-                legend.labelColor: "#e0e0e0"
+                legend.labelColor: Theme.textColor
                 title: "Сигнал: исходный / дискретный / восстановленный"
-                titleColor: "#e0e0e0"
-                backgroundColor: "#27292e"
-                plotAreaColor: "#24262b"
+                titleColor: Theme.textColor
+                backgroundColor: Theme.surfaceColor
+                plotAreaColor: Theme.chartPlotAreaColor
 
                 ValueAxis {
                     id: axisX
                     min: 0
                     max: 6.28318
                     titleText: "t"
-                    labelsColor: "#cfd2da"
-                    gridLineColor: "#3a3d44"
-                    color: "#5a5d66"
+                    labelsColor: Theme.secondaryTextColor
+                    gridLineColor: Theme.chartGridColor
+                    color: Theme.chartLabelColor
                 }
 
                 ValueAxis {
@@ -326,9 +326,9 @@ Page {
                     min: -1.5
                     max: 1.5
                     titleText: "x(t)"
-                    labelsColor: "#cfd2da"
-                    gridLineColor: "#3a3d44"
-                    color: "#5a5d66"
+                    labelsColor: Theme.secondaryTextColor
+                    gridLineColor: Theme.chartGridColor
+                    color: Theme.chartLabelColor
                 }
 
                 LineSeries {
@@ -336,7 +336,7 @@ Page {
                     name: "Исходный"
                     axisX: axisX
                     axisY: axisY
-                    color: "#42a5f5"
+                    color: Theme.chartLineBlue
                     width: 2
                     useOpenGL: false
                 }
@@ -346,7 +346,7 @@ Page {
                     name: "Восстановленный"
                     axisX: axisX
                     axisY: axisY
-                    color: "#66bb6a"
+                    color: Theme.chartLineGreen
                     width: 2
                     useOpenGL: false
                 }
@@ -356,9 +356,9 @@ Page {
                     name: "Отсчёты (квант.)"
                     axisX: axisX
                     axisY: axisY
-                    color: "#ef5350"
+                    color: Theme.chartLineRed
                     markerSize: 8
-                    borderColor: "#ef5350"
+                    borderColor: Theme.chartLineRed
                     useOpenGL: false
                 }
 
@@ -396,8 +396,8 @@ Page {
                 SplitView.fillWidth: true
                 SplitView.preferredHeight: 220
                 SplitView.minimumHeight: 140
-                color: "#27292e"
-                border.color: "#3a3d44"
+                color: Theme.surfaceColor
+                border.color: Theme.borderColor
                 radius: 4
 
                 ColumnLayout {
@@ -407,7 +407,7 @@ Page {
 
                     Label {
                         text: "Таблица отсчётов"
-                        color: "#d0d0d0"
+                        color: Theme.secondaryTextColor
                         font.bold: true
                     }
 
@@ -418,14 +418,14 @@ Page {
                         clip: true
                         delegate: Rectangle {
                             implicitHeight: 26
-                            color: "#33363d"
-                            border.color: "#3a3d44"
+                            color: Theme.tableHeaderColor
+                            border.color: Theme.borderColor
                             Label {
                                 anchors.fill: parent
                                 anchors.leftMargin: 6
                                 verticalAlignment: Text.AlignVCenter
                                 text: display
-                                color: "#e0e0e0"
+                                color: Theme.textColor
                                 font.bold: true
                                 font.pixelSize: 12
                             }
@@ -450,13 +450,13 @@ Page {
                             required property var display
 
                             implicitHeight: 24
-                            color: row % 2 === 0 ? "#2b2d33" : "#27292e"
-                            border.color: "#3a3d44"
+                            color: row % 2 === 0 ? Theme.surfaceAltColor : Theme.surfaceColor
+                            border.color: Theme.borderColor
                             Label {
                                 anchors.fill: parent
                                 anchors.leftMargin: 6
                                 verticalAlignment: Text.AlignVCenter
-                                color: "#e0e0e0"
+                                color: Theme.textColor
                                 font.pixelSize: 12
                                 text: display !== undefined ? String(display) : ""
                                 elide: Text.ElideRight

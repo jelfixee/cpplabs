@@ -18,12 +18,22 @@ Page {
         pointY: yField.text
 
         onRegionPointsChanged: root.fillRegion()
-        onRegionGridPointsChanged: root.fillRegionGrid()
+        // Контур пересчитывается в C++ только при изменении выражения.
+        // Ресайз окна не вызывает ни пересчёта, ни перерисовки точек.
+        onRegionContourChanged: root.fillRegionContour()
         onPointXChanged: root.updatePoint()
         onPointYChanged: root.updatePoint()
     }
 
-    background: Rectangle { color: "#1e1f22" }
+    // Защита от пересчёта на каждую нажатую клавишу: геометрия области
+    // обновляется с небольшой задержкой и только если текст действительно изменился.
+    Timer {
+        id: contourDebounce
+        interval: 250
+        onTriggered: controller.regionExpression = exprField.text
+    }
+
+    background: Rectangle { color: Theme.backgroundColor }
 
     header: Label {
         text: root.title
@@ -42,11 +52,19 @@ Page {
         }
     }
 
-    function fillRegionGrid() {
-        gridSeries.clear()
-        const points = controller.regionGridPoints
-        for (let i = 0; i < points.length; ++i)
-            gridSeries.append(points[i].x, points[i].y)
+    // Один замкнутый контур: две границы AreaSeries образуют сплошной полигон,
+    // а линии границ рисуются отдельными сериями нормальной толщины.
+    function fillRegionContour() {
+        expressionUpper.clear()
+        expressionLower.clear()
+        const points = controller.regionContour
+        for (let i = 0; i < points.length; ++i) {
+            const p = points[i]
+            if (!isFinite(p.yUpper) || !isFinite(p.yLower))
+                continue
+            expressionUpper.append(p.x, p.yUpper)
+            expressionLower.append(p.x, p.yLower)
+        }
     }
 
     function updatePoint() {
@@ -63,6 +81,9 @@ Page {
             return
         }
         root.inputError = ""
+        // Кнопка «Проверить» должна использовать самый свежий текст, даже если
+        // таймер debounce ещё не сработал.
+        controller.regionExpression = exprField.text
         controller.check()
     }
 
@@ -76,13 +97,14 @@ Page {
         yField.validate()
         exprField.validate()
         root.inputError = ""
+        controller.regionExpression = exprField.text
         controller.check()
     }
 
     Component.onCompleted: {
         exprField.text = controller.regionExpression
         root.fillRegion()
-        root.fillRegionGrid()
+        root.fillRegionContour()
         root.updatePoint()
         controller.check()
     }
@@ -141,7 +163,7 @@ Page {
             text: ""
             placeholderText: "Область: x^2 + y^2 <= 1 || x >= 0"
             validatorCallback: function(text) { return controller.validateRegionExpression(text) }
-            onTextChanged: controller.regionExpression = text
+            onTextEdited: contourDebounce.restart()
         }
 
         Label {
@@ -149,7 +171,7 @@ Page {
             Layout.fillWidth: true
             text: root.inputError.length > 0 ? root.inputError : controller.resultText
             font.pixelSize: 15
-            color: root.inputError.length > 0 ? "#e57373" : "#e0e0e0"
+            color: root.inputError.length > 0 ? Theme.errorColor : Theme.textColor
             wrapMode: Text.Wrap
         }
 
@@ -159,7 +181,7 @@ Page {
 
             Label {
                 text: "Поддержка выражений: ||, &&, !, ? :, x, y, pi, e"
-                color: "#9e9e9e"
+                color: Theme.secondaryTextColor
                 font.pixelSize: 12
                 Layout.fillWidth: true
             }
@@ -184,17 +206,17 @@ Page {
                 Layout.minimumHeight: 280
                 antialiasing: true
                 title: "Область и проверяемая точка"
-                titleColor: "#e0e0e0"
-                backgroundColor: "#27292e"
-                legend.labelColor: "#e0e0e0"
+                titleColor: Theme.textColor
+                backgroundColor: Theme.surfaceColor
+                legend.labelColor: Theme.textColor
 
                 ValueAxis {
                     id: axisX
                     min: -1.5
                     max: 1.5
                     titleText: "x"
-                    labelsColor: "#dddddd"
-                    gridLineColor: "#3a3d44"
+                    labelsColor: Theme.chartLabelColor
+                    gridLineColor: Theme.chartGridColor
                 }
 
                 ValueAxis {
@@ -202,44 +224,62 @@ Page {
                     min: -1.5
                     max: 1.5
                     titleText: "y"
-                    labelsColor: "#dddddd"
-                    gridLineColor: "#3a3d44"
+                    labelsColor: Theme.chartLabelColor
+                    gridLineColor: Theme.chartGridColor
                 }
 
+                //AreaSeries {
+                //    id: regionSeries
+                //    objectName: "regionSeries"
+                //    name: "Область (классическая)"
+                //    axisX: axisX
+                //    axisY: axisY
+                //    color: Theme.accentSoftColor
+                //    borderColor: Theme.chartLineBlue
+
+                //    upperSeries: LineSeries {
+                //        id: upperBoundary
+                //        axisX: axisX
+                //        axisY: axisY
+                //        color: Theme.chartLineBlue
+                //        width: 2
+                //    }
+
+                //    lowerSeries: LineSeries {
+                //        id: lowerBoundary
+                //        axisX: axisX
+                //        axisY: axisY
+                //        color: Theme.chartLineBlue
+                //        width: 2
+                //    }
+                //}
+
+                // Заливка области по выражению — цельный полигон (AreaSeries),
+                // а не множество точек. Границы — отдельные линии обычной толщины.
                 AreaSeries {
-                    id: regionSeries
-                    objectName: "regionSeries"
-                    name: "Область (классическая)"
+                    id: expressionRegionSeries
+                    objectName: "expressionRegion"
+                    name: "Область по выражению"
                     axisX: axisX
                     axisY: axisY
-                    color: "#8042a5f5"
-                    borderColor: "#42a5f5"
+                    color: Theme.accentSoftColor
+                    borderColor: Theme.accentSoftColor
 
                     upperSeries: LineSeries {
-                        id: upperBoundary
+                        id: expressionUpper
                         axisX: axisX
                         axisY: axisY
-                        color: "#42a5f5"
+                        color: Theme.chartLineGreen
                         width: 2
                     }
 
                     lowerSeries: LineSeries {
-                        id: lowerBoundary
+                        id: expressionLower
                         axisX: axisX
                         axisY: axisY
-                        color: "#42a5f5"
+                        color: Theme.chartLineGreen
                         width: 2
                     }
-                }
-
-                ScatterSeries {
-                    id: gridSeries
-                    objectName: "regionGridPoints"
-                    name: "Область по выражению"
-                    axisX: axisX
-                    axisY: axisY
-                    color: "#66bb6a"
-                    markerSize: 5
                 }
 
                 ScatterSeries {
@@ -248,7 +288,7 @@ Page {
                     name: "Точка"
                     axisX: axisX
                     axisY: axisY
-                    color: "#ef5350"
+                    color: Theme.chartLineRed
                     markerSize: 14
                 }
 
@@ -274,14 +314,14 @@ Page {
                     text: "Блок-схема алгоритма"
                     font.bold: true
                     font.pixelSize: 14
-                    color: "#e0e0e0"
+                    color: Theme.textColor
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    color: "#27292e"
-                    border.color: "#3a3d44"
+                    color: Theme.surfaceColor
+                    border.color: Theme.borderColor
                     border.width: 1
                     radius: 4
                     clip: true
@@ -298,23 +338,23 @@ Page {
                             spacing: 2
                             width: 250
 
-                            FlowBox { caption: "Начало"; boxColor: "#455a64"; Layout.alignment: Qt.AlignHCenter }
-                            Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 12; color: "#78909c" }
+                            FlowBox { caption: "Начало"; boxColor: Theme.flowStartColor; Layout.alignment: Qt.AlignHCenter }
+                            Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 12; color: Theme.flowConnectorColor }
                             FlowBox { caption: "Ввод x, y и выражения области"; Layout.alignment: Qt.AlignHCenter }
-                            Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 12; color: "#78909c" }
+                            Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 12; color: Theme.flowConnectorColor }
                             FlowBox { caption: "Вычислить F(x, y)"; Layout.alignment: Qt.AlignHCenter }
-                            Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 12; color: "#78909c" }
+                            Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 12; color: Theme.flowConnectorColor }
                             FlowBox {
                                 caption: "F(x, y) != 0 ?"
                                 decision: true
-                                boxColor: "#6d4c41"
+                                boxColor: Theme.flowDecisionColor
                                 Layout.alignment: Qt.AlignHCenter
                             }
                             RowLayout {
                                 Layout.alignment: Qt.AlignHCenter
                                 spacing: 12
-                                Label { text: "да"; color: "#a5d6a7"; font.pixelSize: 11 }
-                                Label { text: "нет"; color: "#ef9a9a"; font.pixelSize: 11 }
+                                Label { text: "да"; color: Theme.successColor; font.pixelSize: 11 }
+                                Label { text: "нет"; color: Theme.errorColor; font.pixelSize: 11 }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
@@ -322,16 +362,16 @@ Page {
                                 FlowBox {
                                     Layout.fillWidth: true
                                     caption: "Точка внутри области"
-                                    boxColor: "#2e7d32"
+                                    boxColor: Theme.flowSuccessColor
                                 }
                                 FlowBox {
                                     Layout.fillWidth: true
                                     caption: "Точка вне области"
-                                    boxColor: "#c62828"
+                                    boxColor: Theme.flowFailureColor
                                 }
                             }
-                            Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 12; color: "#78909c" }
-                            FlowBox { caption: "Вывод результата"; boxColor: "#455a64"; Layout.alignment: Qt.AlignHCenter }
+                            Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 12; color: Theme.flowConnectorColor }
+                            FlowBox { caption: "Вывод результата"; boxColor: Theme.flowStartColor; Layout.alignment: Qt.AlignHCenter }
                         }
                     }
                 }

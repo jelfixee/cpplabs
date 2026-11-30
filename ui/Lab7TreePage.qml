@@ -11,7 +11,7 @@ Page {
 
     property var labController: null
 
-    background: Rectangle { color: "#1e1f22" }
+    background: Rectangle { color: Theme.backgroundColor }
 
     header: Label {
         text: root.title
@@ -24,8 +24,9 @@ Page {
         if (!root.labController)
             return
         root.labController.buildGraph(graph)
-        root.labController.applyLayout(treeLayout)
+        root.labController.applyLayout()
         graphView.fitContentInView()
+        Qt.callLater(function() { graphView.fitContentInView() })
     }
 
     Component.onCompleted: {
@@ -54,7 +55,7 @@ Page {
                 onClicked: StackView.view.pop()
             }
 
-            Label { text: "Метод:"; color: "#d0d0d0" }
+            Label { text: "Метод:"; color: Theme.secondaryTextColor }
 
             ComboBox {
                 id: methodCombo
@@ -75,7 +76,7 @@ Page {
 
             Label {
                 text: "Узлов: " + (root.labController ? root.labController.nodeCount : 0)
-                color: "#9e9e9e"
+                color: Theme.secondaryTextColor
                 font.pixelSize: 12
             }
         }
@@ -84,15 +85,15 @@ Page {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: root.labController ? root.labController.comparisonText : ""
-            color: "#cfd2da"
+            color: Theme.secondaryTextColor
             font.pixelSize: 12
         }
 
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: "#27292e"
-            border.color: "#3a3d44"
+            color: Theme.surfaceColor
+            border.color: Theme.borderColor
             border.width: 1
             radius: 4
             clip: true
@@ -106,10 +107,6 @@ Page {
                 graph: Qan.Graph {
                     id: graph
                     parent: graphView
-
-                    Qan.OrgTreeLayout {
-                        id: treeLayout
-                    }
                 }
             }
 
@@ -119,7 +116,7 @@ Page {
                 anchors.margins: 8
                 z: 2
                 text: "0 — левая ветвь, 1 — правая ветвь"
-                color: "#616161"
+                color: Theme.secondaryTextColor
                 font.pixelSize: 12
             }
         }

@@ -14,7 +14,7 @@ Page {
     }
 
     background: Rectangle {
-        color: "#1e1f22"
+        color: Theme.backgroundColor
     }
 
     header: Label {
@@ -94,7 +94,7 @@ Page {
 
                     Label {
                         text: "int = 32 бита, один 16-ричный разряд = 4 бита. Цикл: a <<= 4, пока a != 0"
-                        color: "#cfd2da"
+                        color: Theme.secondaryTextColor
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
                     }
@@ -109,8 +109,8 @@ Page {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    color: "#27292e"
-                    border.color: "#3a3d44"
+                    color: Theme.surfaceColor
+                    border.color: Theme.borderColor
                     radius: 4
 
                     ColumnLayout {
@@ -122,7 +122,7 @@ Page {
                             text: "16-ричных разрядов в int"
                             font.pixelSize: 18
                             font.bold: true
-                            color: "#e0e0e0"
+                            color: Theme.textColor
                         }
 
                         Label {
@@ -131,12 +131,12 @@ Page {
                             text: controller.result + "  (16^" + controller.result + " = 2^32)"
                             font.pixelSize: 30
                             font.bold: true
-                            color: "#4fc3f7"
+                            color: Theme.infoColor
                         }
 
                         Label {
                             text: "8 разрядов × 4 бита = 32 бита"
-                            color: "#9e9e9e"
+                            color: Theme.secondaryTextColor
                             Layout.fillWidth: true
                         }
 
@@ -150,7 +150,7 @@ Page {
                                 wrapMode: Text.WrapAnywhere
                                 font.family: "monospace"
                                 font.pixelSize: 12
-                                color: "#a5d6a7"
+                                color: Theme.successColor
                                 text: "Двоичная:  " + (controller.radixValues["binary"] || "—") + "\n" +
                                       "Восьмеричная: " + (controller.radixValues["octal"] || "—") + "\n" +
                                       "Десятичная:  " + (controller.radixValues["decimal"] || "—") + "\n" +
@@ -195,7 +195,7 @@ Page {
                     objectName: "floatErrorLabel"
                     visible: controller.floatError.length > 0
                     text: controller.floatError
-                    color: "#e57373"
+                    color: Theme.errorColor
                     Layout.fillWidth: true
                 }
 
@@ -203,8 +203,8 @@ Page {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 190
-                    color: "#27292e"
-                    border.color: "#3a3d44"
+                    color: Theme.surfaceColor
+                    border.color: Theme.borderColor
                     radius: 4
 
                     ColumnLayout {
@@ -220,14 +220,14 @@ Page {
 
                             delegate: Rectangle {
                                 implicitHeight: 28
-                                color: "#33363d"
-                                border.color: "#3a3d44"
+                                color: Theme.tableHeaderColor
+                                border.color: Theme.borderColor
                                 Label {
                                     anchors.fill: parent
                                     anchors.leftMargin: 6
                                     verticalAlignment: Text.AlignVCenter
                                     text: model.display
-                                    color: "#e0e0e0"
+                                    color: Theme.textColor
                                     font.bold: true
                                 }
                             }
@@ -254,8 +254,8 @@ Page {
                                 required property string display
 
                                 implicitHeight: 26
-                                color: column === 1 ? "#242b30" : (row % 2 === 0 ? "#2b2d33" : "#27292e")
-                                border.color: "#3a3d44"
+                                color: column === 1 ? Theme.surfaceAltColor : (row % 2 === 0 ? Theme.surfaceAltColor : Theme.surfaceColor)
+                                border.color: Theme.borderColor
                                 border.width: 1
 
                                 Label {
@@ -265,7 +265,7 @@ Page {
                                     verticalAlignment: Text.AlignVCenter
                                     elide: Text.ElideRight
                                     font.pixelSize: 12
-                                    color: column === 1 ? "#a5d6a7" : "#e0e0e0"
+                                    color: column === 1 ? Theme.successColor : Theme.textColor
                                     text: display
                                 }
                             }
@@ -276,8 +276,8 @@ Page {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 92
-                    color: "#27292e"
-                    border.color: "#3a3d44"
+                    color: Theme.surfaceColor
+                    border.color: Theme.borderColor
                     radius: 4
 
                     ColumnLayout {
@@ -287,7 +287,7 @@ Page {
 
                         Label {
                             text: "32 бита IEEE-754: знак (1) | экспонента (8) | мантисса (23)"
-                            color: "#cfd2da"
+                            color: Theme.secondaryTextColor
                             font.pixelSize: 12
                             Layout.fillWidth: true
                         }
@@ -305,8 +305,8 @@ Page {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 26
                                     Layout.leftMargin: index === 1 || index === 9 ? 6 : 0
-                                    color: index === 0 ? "#5d2e2e" : (index <= 8 ? "#2c4a34" : "#294056")
-                                    border.color: "#4a4e57"
+                                    color: index === 0 ? Theme.bitSignColor : (index <= 8 ? Theme.bitExponentColor : Theme.bitMantissaColor)
+                                    border.color: Theme.bitBorderColor
                                     border.width: 1
                                     radius: 2
 
@@ -314,7 +314,7 @@ Page {
                                         anchors.centerIn: parent
                                         text: controller.breakdown["bitsString"] === undefined
                                               ? "" : String(controller.breakdown["bitsString"]).charAt(index)
-                                        color: "#f5f5f5"
+                                        color: Theme.bitCellTextColor
                                         font.pixelSize: 11
                                         font.bold: true
                                     }
@@ -359,15 +359,15 @@ Page {
                     objectName: "asciiErrorLabel"
                     visible: controller.asciiError.length > 0
                     text: controller.asciiError
-                    color: "#e57373"
+                    color: Theme.errorColor
                     Layout.fillWidth: true
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    color: "#27292e"
-                    border.color: "#3a3d44"
+                    color: Theme.surfaceColor
+                    border.color: Theme.borderColor
                     radius: 4
 
                     ColumnLayout {
@@ -380,7 +380,7 @@ Page {
                             objectName: "asciiResultLabel"
                             font.pixelSize: 18
                             font.bold: true
-                            color: controller.asciiResult ? "#ef9a9a" : "#a5d6a7"
+                            color: controller.asciiResult ? Theme.errorColor : Theme.successColor
                             text: controller.asciiCode.length === 0 ? "—"
                                   : (controller.asciiResult
                                      ? "Категория: управляющий символ / DEL (YES)"
@@ -389,7 +389,7 @@ Page {
 
                         Label {
                             text: "Код ASCII: " + (controller.asciiCode.length > 0 ? controller.asciiCode : "—")
-                            color: "#e0e0e0"
+                            color: Theme.textColor
                             font.pixelSize: 14
                         }
 
@@ -397,7 +397,7 @@ Page {
                             id: asciiBitsLabel
                             objectName: "asciiBitsLabel"
                             text: "Биты: " + (controller.bitsString.length > 0 ? controller.bitsString : "—")
-                            color: "#e0e0e0"
+                            color: Theme.textColor
                             font.pixelSize: 14
                         }
 
@@ -410,15 +410,15 @@ Page {
                                 delegate: Rectangle {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 30
-                                    color: index < 3 ? "#5d2e2e" : "#2c4a34"
-                                    border.color: "#4a4e57"
+                                    color: index < 3 ? Theme.bitSignColor : Theme.bitExponentColor
+                                    border.color: Theme.bitBorderColor
                                     radius: 2
 
                                     Label {
                                         anchors.centerIn: parent
                                         text: controller.bitsString.length === 8
                                               ? controller.bitsString.charAt(index) : ""
-                                        color: "#f5f5f5"
+                                        color: Theme.bitCellTextColor
                                         font.pixelSize: 12
                                         font.bold: true
                                     }
@@ -428,7 +428,7 @@ Page {
 
                         Label {
                             text: "YES, если старшие 3 бита == 000 или код == 127 (DEL)"
-                            color: "#9e9e9e"
+                            color: Theme.secondaryTextColor
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
                             font.pixelSize: 12

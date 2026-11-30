@@ -13,6 +13,8 @@ class SettingsService : public QObject
 public:
     explicit SettingsService(QObject *parent = nullptr);
 
+    static SettingsService *instance();
+
     Q_PROPERTY(QString cxx2flowPath READ cxx2flowPath WRITE setCxx2flowPath NOTIFY cxx2flowPathChanged)
     Q_PROPERTY(QString dotPath READ dotPath WRITE setDotPath NOTIFY dotPathChanged)
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
@@ -34,6 +36,8 @@ signals:
 
 private:
     static QString normalized(const QString &value, const QString &fallback);
+
+    static SettingsService *s_instance;
 
     QString m_cxx2flowPath;
     QString m_dotPath;

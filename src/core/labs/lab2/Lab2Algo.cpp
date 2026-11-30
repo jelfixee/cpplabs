@@ -30,7 +30,9 @@ bool Lab2Algo::evaluateExpression(const QString &expression, double x, double y,
     vars.insert(QStringLiteral("x"), x);
     vars.insert(QStringLiteral("y"), y);
 
-    static ParserService parser;
+    // Парсер не потокобезопасен: расчёт контура выполняется в рабочем потоке,
+    // поэтому у каждого потока должен быть свой экземпляр.
+    thread_local ParserService parser;
     bool ok = false;
     const double value = parser.eval(expression, vars, ok, error);
     if (!ok) {

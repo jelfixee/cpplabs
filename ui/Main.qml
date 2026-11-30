@@ -24,10 +24,19 @@ ApplicationWindow {
     minimumWidth: 800
     minimumHeight: 600
     title: "LabSuite"
-    color: SettingsService.theme === "light" ? "#f3f4f6" : "#1e1f22"
+    color: Theme.backgroundColor
+
+    // Theme — единственный источник цветов; при смене темы в настройках
+    // все привязанные к нему компоненты обновляются автоматически.
+    Component.onCompleted: Theme.setTheme(SettingsService.theme)
+
+    Connections {
+        target: SettingsService
+        function onThemeChanged() { Theme.setTheme(SettingsService.theme) }
+    }
 
     Material.theme: SettingsService.theme === "light" ? Material.Light : Material.Dark
-    Material.accent: Material.Blue
+    Material.accent: Theme.accentColor
 
     RowLayout {
         anchors.fill: parent

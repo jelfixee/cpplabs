@@ -28,7 +28,7 @@ Page {
     Component.onCompleted: controller.compute()
 
     background: Rectangle {
-        color: "#1e1f22"
+        color: Theme.backgroundColor
     }
 
     header: Label {
@@ -154,7 +154,7 @@ Page {
             text: controller.resultText
             font.pixelSize: 15
             wrapMode: Text.Wrap
-            color: "#e0e0e0"
+            color: Theme.textColor
         }
 
         RowLayout {
@@ -163,7 +163,7 @@ Page {
 
             Label {
                 text: "Точки сравнения при заданном x показаны маркерами"
-                color: "#9e9e9e"
+                color: Theme.secondaryTextColor
                 font.pixelSize: 12
                 Layout.fillWidth: true
             }
@@ -182,17 +182,17 @@ Page {
             Layout.minimumHeight: 240
             antialiasing: true
             title: "Графики z1(x) и z2(x)"
-            titleColor: "#e0e0e0"
-            backgroundColor: "#27292e"
-            legend.labelColor: "#e0e0e0"
+            titleColor: Theme.textColor
+            backgroundColor: Theme.surfaceColor
+            legend.labelColor: Theme.textColor
 
             ValueAxis {
                 id: axisX
                 min: root.axisMin
                 max: root.axisMax
                 titleText: root.axisTitle
-                labelsColor: "#dddddd"
-                gridLineColor: "#3a3d44"
+                labelsColor: Theme.chartLabelColor
+                gridLineColor: Theme.chartGridColor
             }
 
             ValueAxis {
@@ -200,8 +200,8 @@ Page {
                 min: -5
                 max: 5
                 titleText: "z"
-                labelsColor: "#dddddd"
-                gridLineColor: "#3a3d44"
+                labelsColor: Theme.chartLabelColor
+                gridLineColor: Theme.chartGridColor
             }
 
             LineSeries {
@@ -210,7 +210,7 @@ Page {
                 name: "z1(x)"
                 axisX: axisX
                 axisY: axisY
-                color: "#ef5350"
+                color: Theme.chartLineRed
                 width: 2
             }
 
@@ -220,7 +220,7 @@ Page {
                 name: "z2(x)"
                 axisX: axisX
                 axisY: axisY
-                color: "#42a5f5"
+                color: Theme.chartLineBlue
                 width: 2
             }
 
@@ -230,7 +230,7 @@ Page {
                 name: "x = заданное значение"
                 axisX: axisX
                 axisY: axisY
-                color: "#ffb74d"
+                color: Theme.chartLineOrange
                 width: 1
                 style: Qt.DashLine
             }
@@ -241,7 +241,7 @@ Page {
                 name: "Точка z1"
                 axisX: axisX
                 axisY: axisY
-                color: "#ef5350"
+                color: Theme.chartLineRed
                 markerSize: 14
             }
 
@@ -251,7 +251,7 @@ Page {
                 name: "Точка z2"
                 axisX: axisX
                 axisY: axisY
-                color: "#42a5f5"
+                color: Theme.chartLineBlue
                 markerSize: 14
             }
 

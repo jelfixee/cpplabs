@@ -249,6 +249,59 @@ double Lab7Controller::shannonAvgLength() const { return m_shannonAvgLength; }
 QString Lab7Controller::method() const { return m_method; }
 QString Lab7Controller::comparisonText() const { return m_comparisonText; }
 
+QColor Lab7Controller::nodeLabelColor() const { return m_nodeLabelColor; }
+QColor Lab7Controller::nodeBackColor() const { return m_nodeBackColor; }
+QColor Lab7Controller::nodeBorderColor() const { return m_nodeBorderColor; }
+
+void Lab7Controller::setNodeLabelColor(const QColor &value)
+{
+    if (m_nodeLabelColor == value) {
+        return;
+    }
+    m_nodeLabelColor = value;
+    applyNodeColors();
+    emit nodeColorsChanged();
+}
+
+void Lab7Controller::setNodeBackColor(const QColor &value)
+{
+    if (m_nodeBackColor == value) {
+        return;
+    }
+    m_nodeBackColor = value;
+    applyNodeColors();
+    emit nodeColorsChanged();
+}
+
+void Lab7Controller::setNodeBorderColor(const QColor &value)
+{
+    if (m_nodeBorderColor == value) {
+        return;
+    }
+    m_nodeBorderColor = value;
+    applyNodeColors();
+    emit nodeColorsChanged();
+}
+
+void Lab7Controller::applyNodeColors()
+{
+    for (const QPointer<QObject> &holder : m_graphNodes) {
+        auto *node = qobject_cast<qan::Node *>(holder.data());
+        qan::NodeItem *item = node ? node->getItem() : nullptr;
+        if (!item) {
+            continue;
+        }
+        qan::NodeStyle *style = item->getStyle();
+        if (!style) {
+            style = new qan::NodeStyle(item);
+            item->setStyle(style);
+        }
+        style->setLabelColor(m_nodeLabelColor);
+        style->setBackColor(m_nodeBackColor);
+        style->setBorderColor(m_nodeBorderColor);
+    }
+}
+
 void Lab7Controller::setMethod(const QString &method)
 {
     const QString lowered = method.trimmed().toLower();
@@ -351,13 +404,20 @@ void Lab7Controller::buildGraph(QObject *graphObject)
         if (item) {
             item->setProperty("ratio", 0.75);
 
-            // Текст узлов всегда чёрный, независимо от темы приложения.
+            // Диаграмма только для просмотра: узлы нельзя перетаскивать,
+            // изменять размер или выделять — раскладку задаёт контроллер.
+            item->setDraggable(false);
+            item->setResizable(false);
+            item->setSelectable(false);
+
             qan::NodeStyle *style = item->getStyle();
             if (!style) {
                 style = new qan::NodeStyle(item);
                 item->setStyle(style);
             }
-            style->setLabelColor(QColor(Qt::black));
+            style->setLabelColor(m_nodeLabelColor);
+            style->setBackColor(m_nodeBackColor);
+            style->setBorderColor(m_nodeBorderColor);
         }
 
         m_graphNodes.append(QPointer<QObject>(node));
@@ -379,57 +439,56 @@ void Lab7Controller::buildGraph(QObject *graphObject)
 
 namespace {
 
-struct BranchPlacement {
-    double x = 0.0;
-    int leaves = 0;
-};
+constexpr double kLeafSpacing = 170.0;
+constexpr double kLevelSpacing = 110.0;
 
-// Собственная раскладка: листья слева направо, узел — в центре своих детей.
-// Благодаря этому левый потомок всегда строго левее родителя, правый — строго правее.
-BranchPlacement placeBranch(const Lab7TreeNode *treeNode,
-                            QVector<QPointer<QObject>> &graphNodes,
-                            int &nodeIndex, double &nextLeafX,
-                            double y, int depth)
+QQuickItem *itemAt(const QVector<QPointer<QObject>> &nodes, int index)
+{
+    if (index < 0 || index >= nodes.size()) {
+        return nullptr;
+    }
+    auto *node = qobject_cast<qan::Node *>(nodes.at(index).data());
+    return node ? node->getItem() : nullptr;
+}
+
+// Раскладка сверху вниз: листья идут слева направо с фиксированным шагом,
+// родитель размещается по центру диапазона своих листьев. Поэтому левый
+// потомок всегда левее родителя, правый — правее, а узлы одного уровня не
+// перекрываются. Позиции назначаются реальным QQuickItem-ам узлов графа.
+void placeBranch(const Lab7TreeNode *treeNode,
+                 const QVector<QPointer<QObject>> &graphNodes,
+                 int &nodeIndex, double &nextLeafX,
+                 double y)
 {
     if (!treeNode || nodeIndex >= graphNodes.size()) {
-        return {nextLeafX, 0};
+        return;
     }
-    ++nodeIndex;
 
-    if (treeNode->children.empty()) {
-        const double x = nextLeafX;
-        nextLeafX += 120.0;
-        if (auto *item = qobject_cast<QQuickItem *>(graphNodes.at(nodeIndex - 1).data())) {
-            item->setPosition(QPointF(x, y));
+    const int currentIndex = nodeIndex++;
+    QQuickItem *item = itemAt(graphNodes, currentIndex);
+    double x = nextLeafX;
+
+    if (!treeNode->children.empty()) {
+        const double firstLeafX = nextLeafX;
+        for (const auto &child : treeNode->children) {
+            placeBranch(child.get(), graphNodes, nodeIndex, nextLeafX,
+                        y + kLevelSpacing);
         }
-        return {x, 1};
+        const double lastLeafX = nextLeafX - kLeafSpacing;
+        x = (firstLeafX + lastLeafX) / 2.0;
+    } else {
+        nextLeafX += kLeafSpacing;
     }
 
-    QVector<BranchPlacement> children;
-    children.reserve(static_cast<int>(treeNode->children.size()));
-    for (const auto &child : treeNode->children) {
-        children.append(placeBranch(child.get(), graphNodes, nodeIndex, nextLeafX,
-                                    y + 100.0, depth + 1));
-    }
-
-    double sum = 0.0;
-    int leaves = 0;
-    for (const BranchPlacement &child : children) {
-        sum += child.x;
-        leaves += child.leaves;
-    }
-    const double x = children.isEmpty() ? nextLeafX : sum / children.size();
-    if (auto *item = qobject_cast<QQuickItem *>(graphNodes.at(nodeIndex - 1).data())) {
+    if (item) {
         item->setPosition(QPointF(x, y));
     }
-    return {x, leaves};
 }
 
 } // namespace
 
-void Lab7Controller::applyLayout(QObject *layout)
+void Lab7Controller::applyLayout()
 {
-    Q_UNUSED(layout)
     if (!m_rootNode || m_graphNodes.isEmpty()) {
         return;
     }
@@ -440,8 +499,8 @@ void Lab7Controller::applyLayout(QObject *layout)
     }
 
     int index = 0;
-    double nextLeafX = 40.0;
-    placeBranch(root, m_graphNodes, index, nextLeafX, 40.0, 0);
+    double nextLeafX = 60.0;
+    placeBranch(root, m_graphNodes, index, nextLeafX, 40.0);
 }
 
 QObject *Lab7Controller::rootNode() const

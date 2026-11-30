@@ -7,7 +7,7 @@ Page {
     id: root
     title: "Service Test"
 
-    background: Rectangle { color: "#1e1f22" }
+    background: Rectangle { color: Theme.backgroundColor }
 
     ColumnLayout {
         anchors.fill: parent

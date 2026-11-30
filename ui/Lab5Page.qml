@@ -14,7 +14,7 @@ Page {
     }
 
     background: Rectangle {
-        color: "#1e1f22"
+        color: Theme.backgroundColor
     }
 
     header: Label {
@@ -132,7 +132,7 @@ Page {
 
             Label {
                 text: "Пример: знак=0, целая=0, дробная=1, кол-во цифр=1 => 0.1"
-                color: "#9e9e9e"
+                color: Theme.secondaryTextColor
                 font.pixelSize: 12
                 Layout.fillWidth: true
             }
@@ -168,7 +168,7 @@ Page {
             objectName: "lab5ErrorLabel"
             visible: controller.errorText.length > 0
             text: controller.errorText
-            color: "#e57373"
+            color: Theme.errorColor
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
@@ -176,8 +176,8 @@ Page {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 132
-            color: "#27292e"
-            border.color: "#3a3d44"
+            color: Theme.surfaceColor
+            border.color: Theme.borderColor
             radius: 4
 
             ColumnLayout {
@@ -187,7 +187,7 @@ Page {
 
                 Label {
                     text: "64 бита IEEE-754 double: знак (1) | экспонента (11) | мантисса (52)"
-                    color: "#cfd2da"
+                    color: Theme.secondaryTextColor
                     font.pixelSize: 12
                     Layout.fillWidth: true
                 }
@@ -199,7 +199,7 @@ Page {
                     text: controller.bitsString.length > 0 ? controller.bitsString : "—"
                     font.family: "monospace"
                     font.pixelSize: 11
-                    color: "#a5d6a7"
+                    color: Theme.successColor
                     elide: Text.ElideRight
                 }
 
@@ -220,8 +220,8 @@ Page {
                             delegate: Rectangle {
                                 width: 18
                                 height: 26
-                                color: index === 0 ? "#5d2e2e" : (index <= 11 ? "#2c4a34" : "#294056")
-                                border.color: "#4a4e57"
+                                color: index === 0 ? Theme.bitSignColor : (index <= 11 ? Theme.bitExponentColor : Theme.bitMantissaColor)
+                                border.color: Theme.bitBorderColor
                                 border.width: 1
                                 radius: 2
 
@@ -229,7 +229,7 @@ Page {
                                     anchors.centerIn: parent
                                     text: controller.bitsString.length === 64
                                           ? controller.bitsString.charAt(index) : ""
-                                    color: "#f5f5f5"
+                                    color: Theme.bitCellTextColor
                                     font.pixelSize: 10
                                     font.bold: true
                                 }
@@ -243,8 +243,8 @@ Page {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 56
-            color: "#27292e"
-            border.color: "#3a3d44"
+            color: Theme.surfaceColor
+            border.color: Theme.borderColor
             radius: 4
 
             RowLayout {
@@ -254,7 +254,7 @@ Page {
 
                 Label {
                     text: "Восстановленное значение:"
-                    color: "#cfd2da"
+                    color: Theme.secondaryTextColor
                     font.pixelSize: 14
                 }
 
@@ -264,7 +264,7 @@ Page {
                     text: Number(controller.decimalValue).toLocaleString(Qt.locale("C"), 'g', 17)
                     font.pixelSize: 16
                     font.bold: true
-                    color: "#4fc3f7"
+                    color: Theme.infoColor
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
@@ -275,8 +275,8 @@ Page {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 220
-            color: "#27292e"
-            border.color: "#3a3d44"
+            color: Theme.surfaceColor
+            border.color: Theme.borderColor
             radius: 4
 
             ColumnLayout {
@@ -292,14 +292,14 @@ Page {
 
                     delegate: Rectangle {
                         implicitHeight: 28
-                        color: "#33363d"
-                        border.color: "#3a3d44"
+                        color: Theme.tableHeaderColor
+                        border.color: Theme.borderColor
                         Label {
                             anchors.fill: parent
                             anchors.leftMargin: 6
                             verticalAlignment: Text.AlignVCenter
                             text: model.display
-                            color: "#e0e0e0"
+                            color: Theme.textColor
                             font.bold: true
                         }
                     }
@@ -326,8 +326,8 @@ Page {
                         required property string display
 
                         implicitHeight: 28
-                        color: column === 1 ? "#242b30" : (row % 2 === 0 ? "#2b2d33" : "#27292e")
-                        border.color: "#3a3d44"
+                        color: column === 1 ? Theme.surfaceAltColor : (row % 2 === 0 ? Theme.surfaceAltColor : Theme.surfaceColor)
+                        border.color: Theme.borderColor
                         border.width: 1
 
                         Label {
@@ -338,7 +338,7 @@ Page {
                             elide: Text.ElideRight
                             font.pixelSize: 12
                             font.family: column === 1 ? "monospace" : ""
-                            color: column === 1 ? "#a5d6a7" : "#e0e0e0"
+                            color: column === 1 ? Theme.successColor : Theme.textColor
                             text: display
                         }
                     }
