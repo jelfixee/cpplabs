@@ -1,11 +1,17 @@
+import LabSuite 1.0
 import QtQuick 6.6
 import QtQuick.Controls 6.6
-import LabSuite 1.0
+import QtQuick.Layouts 6.6
 
 Page {
     id: root
 
-    title: "ЛР 5"
+    title: "ЛР5 — Сборка double из битов"
+
+    Lab5Controller {
+        id: controller
+        objectName: "lab5Controller"
+    }
 
     background: Rectangle {
         color: "#1e1f22"
@@ -18,11 +24,279 @@ Page {
         font.bold: true
     }
 
-    Rectangle {
+    Component.onCompleted: {
+        controller.build(signField.text, intField.text, fractField.text)
+    }
+
+    ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
-        color: "#27292e"
-        border.color: "#3a3d44"
-        border.width: 1
+        spacing: 12
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 16
+
+            RadioButton {
+                id: manualMode
+                objectName: "manualModeRadio"
+                text: "Ручная сборка"
+                checked: true
+            }
+
+            RadioButton {
+                id: parseMode
+                objectName: "parseModeRadio"
+                text: "Из числа"
+            }
+
+            Item { Layout.fillWidth: true }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            visible: manualMode.checked
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+
+                ValidatedTextField {
+                    id: signField
+                    objectName: "signField"
+                    Layout.preferredWidth: 100
+                    text: "0"
+                    placeholderText: "Знак: 0/1"
+                    validatorCallback: function(text) {
+                        return controller.validateParts(text, intField.text, fractField.text)
+                    }
+                }
+
+                ValidatedTextField {
+                    id: intField
+                    objectName: "intField"
+                    Layout.fillWidth: true
+                    text: "0"
+                    placeholderText: "Целая часть"
+                    validatorCallback: function(text) {
+                        return controller.validateParts(signField.text, text, fractField.text)
+                    }
+                }
+
+                ValidatedTextField {
+                    id: fractField
+                    objectName: "fractField"
+                    Layout.fillWidth: true
+                    text: "1"
+                    placeholderText: "Дробная часть (цифры)"
+                    validatorCallback: function(text) {
+                        return controller.validateParts(signField.text, intField.text, text)
+                    }
+                }
+
+                Button {
+                    id: buildButton
+                    objectName: "buildButton"
+                    text: "Собрать"
+                    enabled: signField.errorText.length === 0
+                             && intField.errorText.length === 0
+                             && fractField.errorText.length === 0
+                    onClicked: {
+                        const ok1 = signField.validate()
+                        const ok2 = intField.validate()
+                        const ok3 = fractField.validate()
+                        if (ok1 && ok2 && ok3)
+                            controller.build(signField.text, intField.text, fractField.text)
+                    }
+                }
+            }
+
+            Label {
+                text: "Пример: знак=0, целая=0, дробная=1, кол-во цифр=1 => 0.1"
+                color: "#9e9e9e"
+                font.pixelSize: 12
+                Layout.fillWidth: true
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            visible: parseMode.checked
+
+            ValidatedTextField {
+                id: decimalField
+                objectName: "decimalField"
+                Layout.fillWidth: true
+                text: "0.1"
+                placeholderText: "Десятичное число, например 0.1"
+                validatorCallback: function(text) { return controller.validateDecimal(text) }
+            }
+
+            Button {
+                id: parseButton
+                objectName: "parseButton"
+                text: "Разобрать"
+                enabled: decimalField.errorText.length === 0
+                onClicked: {
+                    if (decimalField.validate())
+                        controller.parse(decimalField.text)
+                }
+            }
+        }
+
+        Label {
+            objectName: "lab5ErrorLabel"
+            visible: controller.errorText.length > 0
+            text: controller.errorText
+            color: "#e57373"
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 100
+            color: "#27292e"
+            border.color: "#3a3d44"
+            radius: 4
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 6
+
+                Label {
+                    text: "64 бита IEEE-754 double: знак (1) | экспонента (11) | мантисса (52)"
+                    color: "#cfd2da"
+                    font.pixelSize: 12
+                    Layout.fillWidth: true
+                }
+
+                ScrollView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+
+                    Label {
+                        id: bitsLabel
+                        objectName: "bitsLabel"
+                        text: controller.bitsString.length > 0 ? controller.bitsString : "—"
+                        font.family: "monospace"
+                        font.pixelSize: 14
+                        color: "#a5d6a7"
+                        wrapMode: Text.WrapAnywhere
+                        width: parent.width
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 56
+            color: "#27292e"
+            border.color: "#3a3d44"
+            radius: 4
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 12
+
+                Label {
+                    text: "Восстановленное значение:"
+                    color: "#cfd2da"
+                    font.pixelSize: 14
+                }
+
+                Label {
+                    id: decimalValueLabel
+                    objectName: "decimalValueLabel"
+                    text: Number(controller.decimalValue).toLocaleString(Qt.locale("C"), 'g', 17)
+                    font.pixelSize: 16
+                    font.bold: true
+                    color: "#4fc3f7"
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 220
+            color: "#27292e"
+            border.color: "#3a3d44"
+            radius: 4
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 4
+
+                HorizontalHeaderView {
+                    id: breakdownHeader
+                    syncView: breakdownTable
+                    Layout.fillWidth: true
+                    clip: true
+
+                    delegate: Rectangle {
+                        implicitHeight: 28
+                        color: "#33363d"
+                        border.color: "#3a3d44"
+                        Label {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            verticalAlignment: Text.AlignVCenter
+                            text: model.display
+                            color: "#e0e0e0"
+                            font.bold: true
+                        }
+                    }
+                }
+
+                TableView {
+                    id: breakdownTable
+                    objectName: "breakdownTable"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    model: controller.breakdownModel
+                    clip: true
+                    columnWidthProvider: function(column) {
+                        if (column === 1)
+                            return Math.max(280, breakdownTable.width * 0.5)
+                        if (column === 2)
+                            return Math.max(140, breakdownTable.width * 0.25)
+                        return Math.max(180, breakdownTable.width * 0.25)
+                    }
+
+                    delegate: Rectangle {
+                        required property int column
+                        required property int row
+                        required property string display
+
+                        implicitHeight: 28
+                        color: column === 1 ? "#242b30" : (row % 2 === 0 ? "#2b2d33" : "#27292e")
+                        border.color: "#3a3d44"
+                        border.width: 1
+
+                        Label {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 4
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            font.pixelSize: 12
+                            font.family: column === 1 ? "monospace" : ""
+                            color: column === 1 ? "#a5d6a7" : "#e0e0e0"
+                            text: display
+                        }
+                    }
+                }
+            }
+        }
     }
 }

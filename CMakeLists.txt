@@ -10,7 +10,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Charts)
+find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Charts Concurrent)
 find_package(muParser REQUIRED)
 find_package(Catch2 3 CONFIG QUIET)
 
@@ -57,12 +57,28 @@ qt_add_qml_module(labsuite_qml
         src/core/labs/lab3/PiecewiseAlgo.cpp
         src/core/labs/lab3/NameAlgo.h
         src/core/labs/lab3/NameAlgo.cpp
+        src/core/labs/lab4/HexWidthAlgo.h
+        src/core/labs/lab4/HexWidthAlgo.cpp
+        src/core/labs/lab4/FloatBitsAlgo.h
+        src/core/labs/lab4/FloatBitsAlgo.cpp
+        src/core/labs/lab4/AsciiCategoryAlgo.h
+        src/core/labs/lab4/AsciiCategoryAlgo.cpp
+        src/core/labs/lab5/DoubleBuildAlgo.h
+        src/core/labs/lab5/DoubleBuildAlgo.cpp
+        src/core/labs/lab6/SignalAlgo.h
+        src/core/labs/lab6/SignalAlgo.cpp
         src/bridges/Lab1Controller.h
         src/bridges/Lab1Controller.cpp
         src/bridges/Lab2Controller.h
         src/bridges/Lab2Controller.cpp
         src/bridges/Lab3Controller.h
         src/bridges/Lab3Controller.cpp
+        src/bridges/Lab4Controller.h
+        src/bridges/Lab4Controller.cpp
+        src/bridges/Lab5Controller.h
+        src/bridges/Lab5Controller.cpp
+        src/bridges/Lab6Controller.h
+        src/bridges/Lab6Controller.cpp
         src/external/Cxx2FlowService.h
         src/external/Cxx2FlowService.cpp
 )
@@ -81,6 +97,9 @@ target_include_directories(labsuite_qml PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab1
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab2
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab3
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab4
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab5
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/labs/lab6
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bridges
     ${CMAKE_CURRENT_SOURCE_DIR}/src/external
 )
@@ -93,6 +112,7 @@ target_link_libraries(labsuite_qml
         Qt6::Quick
         Qt6::QuickControls2
         Qt6::Charts
+        Qt6::Concurrent
         muparser::muparser
 )
 
@@ -113,10 +133,14 @@ if(Catch2_FOUND)
         tests/core/validator_service_test.cpp
         tests/core/lab1_algo_test.cpp
         tests/core/lab2_algo_test.cpp
+        tests/core/lab4_algo_test.cpp
         src/core/parser/ParserService.cpp
         src/core/validation/ValidatorService.cpp
         src/core/labs/lab1/Lab1Algo.cpp
         src/core/labs/lab2/Lab2Algo.cpp
+        src/core/labs/lab4/HexWidthAlgo.cpp
+        src/core/labs/lab4/FloatBitsAlgo.cpp
+        src/core/labs/lab4/AsciiCategoryAlgo.cpp
     )
     target_include_directories(labsuite_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(labsuite_core_tests
