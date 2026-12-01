@@ -17,7 +17,6 @@ Page {
         onPoints1Changed: root.fillSeries(series1, controller.points1)
         onPoints2Changed: root.fillSeries(series2, controller.points2)
         onPoints3Changed: root.fillSeries(series3, controller.points3)
-        onTestPointsChanged: root.fillTestPoints()
     }
 
     background: Rectangle { color: Theme.backgroundColor }
@@ -29,31 +28,49 @@ Page {
         font.bold: true
     }
 
+    // Изменение любого поля пересчитывает график и таблицу с небольшой
+    // задержкой: печать числа не вызывает пересчёт на каждую клавишу.
+    Timer {
+        id: recomputeTimer
+        interval: 220
+        onTriggered: root.computePiecewise()
+    }
+
+    function inputEdited() {
+        recomputeTimer.restart()
+    }
+
     function fillSeries(series, points) {
         series.clear()
         for (let i = 0; i < points.length; ++i) {
             const p = points[i]
-            if (typeof p.x === "number" && typeof p.y === "number")
+            if (typeof p.x === "number" && typeof p.y === "number" && isFinite(p.y))
                 series.append(p.x, p.y)
         }
     }
 
-    function fillTestPoints() {
-        testPointsModel.clear()
-        const points = controller.testPoints
-        for (let i = 0; i < points.length; ++i) {
-            testPointsModel.append({
-                xText: Number(points[i].x).toFixed(6),
-                yText: points[i].yText
-            })
-        }
+    function currentBoundaries() {
+        return [
+            left1Field.text, right1Field.text,
+            left2Field.text, right2Field.text,
+            left3Field.text, right3Field.text
+        ]
     }
 
-    function computePiecewise(samples) {
+    function computePiecewise() {
+        const fields = [expr1Field, expr2Field, expr3Field,
+                        left1Field, right1Field, left2Field, right2Field,
+                        left3Field, right3Field, samplesField]
+        let valid = true
+        for (const field of fields)
+            valid = field.validate() && valid
+        if (!valid)
+            return
+
         controller.expr1 = expr1Field.text
         controller.expr2 = expr2Field.text
         controller.expr3 = expr3Field.text
-        controller.computePiecewise(samples)
+        controller.computePiecewiseWithRanges(Number(samplesField.text), root.currentBoundaries())
     }
 
     function analyzeName() {
@@ -64,10 +81,19 @@ Page {
     }
 
     function applyPiecewisePreset(payload) {
+        const defaults = controller.defaultBoundaryTexts()
         if (payload.f1 !== undefined) expr1Field.text = String(payload.f1)
         if (payload.f2 !== undefined) expr2Field.text = String(payload.f2)
         if (payload.f3 !== undefined) expr3Field.text = String(payload.f3)
-        root.computePiecewise(payload.samples !== undefined ? Number(payload.samples) : 100)
+
+        const keys = ["left1", "right1", "left2", "right2", "left3", "right3"]
+        const fields = [left1Field, right1Field, left2Field, right2Field, left3Field, right3Field]
+        for (let i = 0; i < keys.length; ++i) {
+            fields[i].text = payload[keys[i]] !== undefined
+                             ? String(payload[keys[i]]) : defaults[i]
+        }
+        samplesField.text = payload.samples !== undefined ? String(payload.samples) : "100"
+        root.computePiecewise()
     }
 
     function applyNamePreset(payload) {
@@ -88,9 +114,16 @@ Page {
         expr1Field.text = controller.expr1
         expr2Field.text = controller.expr2
         expr3Field.text = controller.expr3
+        const defaults = controller.defaultBoundaryTexts()
+        left1Field.text = defaults[0]
+        right1Field.text = defaults[1]
+        left2Field.text = defaults[2]
+        right2Field.text = defaults[3]
+        left3Field.text = defaults[4]
+        right3Field.text = defaults[5]
         letter1Field.text = controller.searchLetter1
         letter2Field.text = controller.searchLetter2
-        root.computePiecewise(100)
+        root.computePiecewise()
         root.analyzeName()
     }
 
@@ -115,7 +148,7 @@ Page {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 10
+                spacing: 8
 
                 PresetBar {
                     Layout.fillWidth: true
@@ -124,41 +157,84 @@ Page {
                         f1: expr1Field.text,
                         f2: expr2Field.text,
                         f3: expr3Field.text,
-                        samples: 100
+                        left1: left1Field.text, right1: right1Field.text,
+                        left2: left2Field.text, right2: right2Field.text,
+                        left3: left3Field.text, right3: right3Field.text,
+                        samples: samplesField.text
                     })
                     onPresetLoaded: function(payload) { root.applyPiecewisePreset(payload) }
                 }
 
                 GridLayout {
                     Layout.fillWidth: true
-                    columns: 4
+                    columns: 6
                     columnSpacing: 8
-                    rowSpacing: 4
+                    rowSpacing: 2
 
                     Label { text: "f1(x):"; color: Theme.secondaryTextColor }
                     ValidatedTextField {
                         id: expr1Field
                         Layout.fillWidth: true
-                        text: ""
-                        placeholderText: "[-2π, -π)"
                         validatorCallback: function(text) { return controller.validatePiecewiseExpression(text) }
+                        onTextEdited: root.inputEdited()
                     }
+                    Label { text: "от"; color: Theme.secondaryTextColor }
+                    ValidatedTextField {
+                        id: left1Field
+                        Layout.preferredWidth: 78
+                        validatorCallback: function(text) { return controller.validateBoundary(text) }
+                        onTextEdited: root.inputEdited()
+                    }
+                    Label { text: "до"; color: Theme.secondaryTextColor }
+                    ValidatedTextField {
+                        id: right1Field
+                        Layout.preferredWidth: 78
+                        validatorCallback: function(text) { return controller.validateBoundary(text) }
+                        onTextEdited: root.inputEdited()
+                    }
+
                     Label { text: "f2(x):"; color: Theme.secondaryTextColor }
                     ValidatedTextField {
                         id: expr2Field
                         Layout.fillWidth: true
-                        text: ""
-                        placeholderText: "[-π, π)"
                         validatorCallback: function(text) { return controller.validatePiecewiseExpression(text) }
+                        onTextEdited: root.inputEdited()
                     }
+                    Label { text: "от"; color: Theme.secondaryTextColor }
+                    ValidatedTextField {
+                        id: left2Field
+                        Layout.preferredWidth: 78
+                        validatorCallback: function(text) { return controller.validateBoundary(text) }
+                        onTextEdited: root.inputEdited()
+                    }
+                    Label { text: "до"; color: Theme.secondaryTextColor }
+                    ValidatedTextField {
+                        id: right2Field
+                        Layout.preferredWidth: 78
+                        validatorCallback: function(text) { return controller.validateBoundary(text) }
+                        onTextEdited: root.inputEdited()
+                    }
+
                     Label { text: "f3(x):"; color: Theme.secondaryTextColor }
                     ValidatedTextField {
                         id: expr3Field
                         Layout.fillWidth: true
-                        Layout.columnSpan: 3
-                        text: ""
-                        placeholderText: "[π, 2π]"
                         validatorCallback: function(text) { return controller.validatePiecewiseExpression(text) }
+                        onTextEdited: root.inputEdited()
+                    }
+                    Label { text: "от"; color: Theme.secondaryTextColor }
+                    ValidatedTextField {
+                        id: left3Field
+                        Layout.preferredWidth: 78
+                        validatorCallback: function(text) { return controller.validateBoundary(text) }
+                        onTextEdited: root.inputEdited()
+                    }
+                    Label { text: "до"; color: Theme.secondaryTextColor }
+                    ValidatedTextField {
+                        id: right3Field
+                        Layout.preferredWidth: 78
+                        validatorCallback: function(text) { return controller.validateBoundary(text) }
+                        onTextEdited: root.inputEdited()
                     }
                 }
 
@@ -176,10 +252,20 @@ Page {
                         Layout.fillWidth: true
                     }
 
+                    Label { text: "Число точек:"; color: Theme.secondaryTextColor; font.pixelSize: 12 }
+                    ValidatedTextField {
+                        id: samplesField
+                        objectName: "samplesField"
+                        Layout.preferredWidth: 80
+                        text: "100"
+                        validatorCallback: function(text) { return controller.validateSamples(text) }
+                        onTextEdited: root.inputEdited()
+                    }
+
                     Button {
                         objectName: "computePiecewiseButton"
                         text: "Вычислить"
-                        onClicked: root.computePiecewise(100)
+                        onClicked: root.computePiecewise()
                     }
 
                     Button {
@@ -193,7 +279,7 @@ Page {
                     objectName: "piecewiseChart"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.minimumHeight: 240
+                    Layout.minimumHeight: 200
                     antialiasing: true
                     title: "Кусочно-заданная функция"
                     titleColor: Theme.textColor
@@ -221,7 +307,7 @@ Page {
                     LineSeries {
                         id: series1
                         objectName: "series1"
-                        name: "[-2π, -π)"
+                        name: "f1 [" + left1Field.text + ", " + right1Field.text + ")"
                         axisX: xAxis
                         axisY: yAxis
                         color: Theme.chartLineRed
@@ -231,7 +317,7 @@ Page {
                     LineSeries {
                         id: series2
                         objectName: "series2"
-                        name: "[-π, π)"
+                        name: "f2 [" + left2Field.text + ", " + right2Field.text + ")"
                         axisX: xAxis
                         axisY: yAxis
                         color: Theme.chartLineGreen
@@ -241,7 +327,7 @@ Page {
                     LineSeries {
                         id: series3
                         objectName: "series3"
-                        name: "[π, 2π]"
+                        name: "f3 [" + left3Field.text + ", " + right3Field.text + "]"
                         axisX: xAxis
                         axisY: yAxis
                         color: Theme.chartLineBlue
@@ -262,7 +348,8 @@ Page {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 150
+                    Layout.preferredHeight: 200
+                    Layout.minimumHeight: 150
                     color: Theme.surfaceColor
                     border.color: Theme.borderColor
                     radius: 4
@@ -273,36 +360,74 @@ Page {
                         spacing: 4
 
                         Label {
-                            text: "Тестовые точки"
+                            text: "Значения функции на отрезке"
                             font.bold: true
                             color: Theme.textColor
                         }
 
-                        RowLayout {
+                        HorizontalHeaderView {
+                            id: valuesHeader
+                            syncView: testPointsView
                             Layout.fillWidth: true
-                            spacing: 8
-                            Label { text: "x"; color: Theme.secondaryTextColor; font.bold: true; Layout.preferredWidth: 140 }
-                            Label { text: "y"; color: Theme.secondaryTextColor; font.bold: true; Layout.fillWidth: true }
+                            clip: true
+
+                            delegate: Rectangle {
+                                implicitHeight: 26
+                                color: Theme.tableHeaderColor
+                                border.color: Theme.borderColor
+                                Label {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 6
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: model.display
+                                    color: Theme.textColor
+                                    font.bold: true
+                                    font.pixelSize: 11
+                                }
+                            }
                         }
 
-                        ListView {
+                        TableView {
                             id: testPointsView
                             objectName: "testPointsView"
                             Layout.fillWidth: true
                             Layout.fillHeight: true
+                            model: controller.tableModel
                             clip: true
-                            model: ListModel { id: testPointsModel }
+                            boundsBehavior: Flickable.StopAtBounds
+                            columnWidthProvider: function(column) {
+                                if (column === 0) return Math.max(120, testPointsView.width * 0.24)
+                                if (column === 1) return Math.max(110, testPointsView.width * 0.22)
+                                return Math.max(150, testPointsView.width * 0.54)
+                            }
+
                             delegate: Rectangle {
-                                width: testPointsView.width
-                                height: 26
-                                color: index % 2 === 0 ? Theme.surfaceAltColor : Theme.surfaceColor
-                                RowLayout {
+                                required property int column
+                                required property int row
+                                required property string display
+                                required property string rowKind
+                                required property string note
+
+                                implicitHeight: 24
+                                // Неопределённые и граничные точки выделяются цветом.
+                                color: rowKind === "undefined" ? Theme.flowFailureColor
+                                       : (rowKind === "boundary" ? Theme.flowDecisionColor
+                                          : (row % 2 === 0 ? Theme.surfaceAltColor : Theme.surfaceColor))
+                                border.color: Theme.borderColor
+                                border.width: 1
+
+                                Label {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 4
+                                    anchors.leftMargin: 6
                                     anchors.rightMargin: 4
-                                    spacing: 8
-                                    Label { text: model.xText; color: Theme.textColor; Layout.preferredWidth: 140; font.pixelSize: 11 }
-                                    Label { text: model.yText; color: Theme.textColor; Layout.fillWidth: true; font.pixelSize: 11 }
+                                    verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
+                                    font.pixelSize: 11
+                                    font.bold: rowKind !== "normal"
+                                    color: rowKind === "normal" ? Theme.textColor : Theme.flowTextColor
+                                    text: column === 2 && rowKind === "boundary"
+                                          ? note + " · f(x) = " + display
+                                          : display
                                 }
                             }
                         }

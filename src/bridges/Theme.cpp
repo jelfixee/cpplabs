@@ -68,6 +68,7 @@ Theme::Palette Theme::darkPalette()
     p.info = color("#4fc3f7");
     p.chartLabel = color("#dddddd");
     p.chartGrid = color("#3a3d44");
+    p.chartAxis = color("#6a707c");
     p.chartPlotArea = color("#24262b");
     p.chartRed = color("#ef5350");
     p.chartGreen = color("#66bb6a");
@@ -111,6 +112,7 @@ Theme::Palette Theme::lightPalette()
     p.info = color("#0277bd");
     p.chartLabel = color("#333c4d");
     p.chartGrid = color("#d6dbe6");
+    p.chartAxis = color("#7a8599");
     p.chartPlotArea = color("#fafbfe");
     p.chartRed = color("#c62828");
     p.chartGreen = color("#2e7d32");
@@ -153,6 +155,7 @@ void Theme::applyPalette(const Palette &p)
     m_info = p.info;
     m_chartLabel = p.chartLabel;
     m_chartGrid = p.chartGrid;
+    m_chartAxis = p.chartAxis;
     m_chartPlotArea = p.chartPlotArea;
     m_chartRed = p.chartRed;
     m_chartGreen = p.chartGreen;

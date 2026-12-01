@@ -40,6 +40,7 @@ public:
 
     Q_PROPERTY(QColor chartLabelColor READ chartLabelColor NOTIFY colorsChanged)
     Q_PROPERTY(QColor chartGridColor READ chartGridColor NOTIFY colorsChanged)
+    Q_PROPERTY(QColor chartAxisColor READ chartAxisColor NOTIFY colorsChanged)
     Q_PROPERTY(QColor chartPlotAreaColor READ chartPlotAreaColor NOTIFY colorsChanged)
     Q_PROPERTY(QColor chartLineRed READ chartLineRed NOTIFY colorsChanged)
     Q_PROPERTY(QColor chartLineGreen READ chartLineGreen NOTIFY colorsChanged)
@@ -84,6 +85,7 @@ public:
     const QColor &infoColor() const { return m_info; }
     const QColor &chartLabelColor() const { return m_chartLabel; }
     const QColor &chartGridColor() const { return m_chartGrid; }
+    const QColor &chartAxisColor() const { return m_chartAxis; }
     const QColor &chartPlotAreaColor() const { return m_chartPlotArea; }
     const QColor &chartLineRed() const { return m_chartRed; }
     const QColor &chartLineGreen() const { return m_chartGreen; }
@@ -128,6 +130,7 @@ private:
         QColor info;
         QColor chartLabel;
         QColor chartGrid;
+        QColor chartAxis;
         QColor chartPlotArea;
         QColor chartRed;
         QColor chartGreen;
@@ -172,6 +175,7 @@ private:
     QColor m_info;
     QColor m_chartLabel;
     QColor m_chartGrid;
+    QColor m_chartAxis;
     QColor m_chartPlotArea;
     QColor m_chartRed;
     QColor m_chartGreen;

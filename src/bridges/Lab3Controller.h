@@ -1,11 +1,44 @@
 #pragma once
 
+#include <QAbstractItemModel>
+#include <QAbstractTableModel>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+#include <array>
+
+#include "core/labs/lab3/PiecewiseAlgo.h"
 #include "core/validation/ValidatorService.h"
+
+// Модель таблицы значений: TableView виртуализирует строки, поэтому 100+
+// точек не создают сотни QML-элементов.
+class PiecewiseTableModel : public QAbstractTableModel
+{
+public:
+    explicit PiecewiseTableModel(QObject *parent = nullptr);
+
+    enum Role {
+        KindRole = Qt::UserRole + 1,
+        NoteRole,
+        XRole,
+        YRole
+    };
+
+    int rowCount(const QModelIndex &parent = QModelIndex()) const override;
+    int columnCount(const QModelIndex &parent = QModelIndex()) const override;
+    QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
+    QVariant headerData(int section, Qt::Orientation orientation,
+                        int role = Qt::DisplayRole) const override;
+    QHash<int, QByteArray> roleNames() const override;
+
+    void setRows(const QVector<PiecewiseTableRow> &rows);
+
+private:
+    QVector<PiecewiseTableRow> m_rows;
+};
 
 class Lab3Controller : public QObject
 {
@@ -19,6 +52,7 @@ public:
     Q_PROPERTY(QVariantList points2 READ points2 NOTIFY points2Changed)
     Q_PROPERTY(QVariantList points3 READ points3 NOTIFY points3Changed)
     Q_PROPERTY(QVariantList testPoints READ testPoints NOTIFY testPointsChanged)
+    Q_PROPERTY(QAbstractItemModel *tableModel READ tableModel CONSTANT)
     Q_PROPERTY(QString expr1 READ expr1 WRITE setExpr1 NOTIFY expr1Changed)
     Q_PROPERTY(QString expr2 READ expr2 WRITE setExpr2 NOTIFY expr2Changed)
     Q_PROPERTY(QString expr3 READ expr3 WRITE setExpr3 NOTIFY expr3Changed)
@@ -38,6 +72,7 @@ public:
     QVariantList points2() const;
     QVariantList points3() const;
     QVariantList testPoints() const;
+    QAbstractItemModel *tableModel();
     QString expr1() const;
     QString expr2() const;
     QString expr3() const;
@@ -60,8 +95,13 @@ public:
     void setSearchLetter1(const QString &value);
     void setSearchLetter2(const QString &value);
 
+    Q_INVOKABLE QStringList defaultBoundaryTexts() const;
     Q_INVOKABLE QString validatePiecewiseExpression(const QString &value) const;
+    Q_INVOKABLE QString validateBoundary(const QString &value) const;
+    Q_INVOKABLE QString validateSamples(const QString &value) const;
     Q_INVOKABLE void computePiecewise(int samples = 100);
+    // boundaries — список из шести строк: [l1, r1, l2, r2, l3, r3].
+    Q_INVOKABLE void computePiecewiseWithRanges(int samples, const QVariantList &boundaries);
     Q_INVOKABLE void analyzeName();
 
 signals:
@@ -84,6 +124,9 @@ signals:
 
 private:
     static QVariantList toVariantList(const QVector<QPointF> &points);
+    static QVariantList rowsToVariantList(const QVector<PiecewiseTableRow> &rows);
+    void clearPiecewise();
+    void applyEvaluation(const PiecewiseEvaluation &evaluation);
     void setPoints1(const QVariantList &points);
     void setPoints2(const QVariantList &points);
     void setPoints3(const QVariantList &points);
@@ -99,6 +142,7 @@ private:
     QVariantList m_points2;
     QVariantList m_points3;
     QVariantList m_testPoints;
+    PiecewiseTableModel m_tableModel;
 
     QString m_expr1;
     QString m_expr2;

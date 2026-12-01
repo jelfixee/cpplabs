@@ -40,3 +40,14 @@ TEST_CASE("Lab2Algo evaluates a logical region expression", "[lab2]") {
                                                inside, error));
     REQUIRE_FALSE(error.isEmpty());
 }
+
+TEST_CASE("Lab2Algo evaluates strict boundary expressions", "[lab2]") {
+    bool inside = false;
+    QString error;
+
+    const QString expression = QStringLiteral("x^2 + y^2 <= 1 && x > 0");
+    REQUIRE(Lab2Algo::evaluateExpression(expression, 0.5, 0.5, inside, error));
+    REQUIRE(inside);
+    REQUIRE(Lab2Algo::evaluateExpression(expression, -0.5, 0.5, inside, error));
+    REQUIRE_FALSE(inside);
+}

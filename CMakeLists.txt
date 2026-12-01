@@ -56,6 +56,8 @@ qt_add_qml_module(labsuite_qml
         src/core/labs/lab1/Lab1Algo.cpp
         src/core/labs/lab2/Lab2Algo.h
         src/core/labs/lab2/Lab2Algo.cpp
+        src/core/labs/lab2/RegionContourAlgo.h
+        src/core/labs/lab2/RegionContourAlgo.cpp
         src/core/labs/lab3/PiecewiseAlgo.h
         src/core/labs/lab3/PiecewiseAlgo.cpp
         src/core/labs/lab3/NameAlgo.h
@@ -66,6 +68,8 @@ qt_add_qml_module(labsuite_qml
         src/core/labs/lab4/FloatBitsAlgo.cpp
         src/core/labs/lab4/AsciiCategoryAlgo.h
         src/core/labs/lab4/AsciiCategoryAlgo.cpp
+        src/core/labs/lab4/RadixConversionAlgo.h
+        src/core/labs/lab4/RadixConversionAlgo.cpp
         src/core/labs/lab5/DoubleBuildAlgo.h
         src/core/labs/lab5/DoubleBuildAlgo.cpp
         src/core/labs/lab6/SignalAlgo.h
@@ -148,15 +152,21 @@ if(Catch2_FOUND)
         tests/core/validator_service_test.cpp
         tests/core/lab1_algo_test.cpp
         tests/core/lab2_algo_test.cpp
+        tests/core/lab2_region_contour_algo_test.cpp
+        tests/core/piecewise_algo_test.cpp
         tests/core/lab4_algo_test.cpp
+        tests/core/radix_conversion_algo_test.cpp
         tests/core/lab7_algo_test.cpp
         src/core/parser/ParserService.cpp
         src/core/validation/ValidatorService.cpp
         src/core/labs/lab1/Lab1Algo.cpp
         src/core/labs/lab2/Lab2Algo.cpp
+        src/core/labs/lab2/RegionContourAlgo.cpp
+        src/core/labs/lab3/PiecewiseAlgo.cpp
         src/core/labs/lab4/HexWidthAlgo.cpp
         src/core/labs/lab4/FloatBitsAlgo.cpp
         src/core/labs/lab4/AsciiCategoryAlgo.cpp
+        src/core/labs/lab4/RadixConversionAlgo.cpp
         src/core/labs/lab7/TextAlgo.cpp
     )
     target_include_directories(labsuite_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

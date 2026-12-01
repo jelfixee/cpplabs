@@ -41,6 +41,7 @@ public:
 
     Q_PROPERTY(int result READ result NOTIFY resultChanged)
     Q_PROPERTY(QVariantMap radixValues READ radixValues NOTIFY resultChanged)
+    Q_PROPERTY(QVariantMap radixConversion READ radixConversion NOTIFY radixConversionChanged)
     Q_PROPERTY(QVariantMap breakdown READ breakdown NOTIFY breakdownChanged)
     Q_PROPERTY(QAbstractItemModel *breakdownModel READ breakdownModel CONSTANT)
     Q_PROPERTY(bool asciiResult READ asciiResult NOTIFY asciiResultChanged)
@@ -51,6 +52,7 @@ public:
 
     int result() const;
     QVariantMap radixValues() const;
+    QVariantMap radixConversion() const;
     QVariantMap breakdown() const;
     QAbstractItemModel *breakdownModel();
     bool asciiResult() const;
@@ -61,13 +63,16 @@ public:
 
     Q_INVOKABLE QString validateFloat(QString input) const;
     Q_INVOKABLE QString validateAscii(QString input) const;
+    Q_INVOKABLE QString validateRadixNumber(QString input) const;
 
     Q_INVOKABLE void computeHexWidth();
+    Q_INVOKABLE void convertRadix(QString input, int base);
     Q_INVOKABLE void analyzeFloat(QString input);
     Q_INVOKABLE void analyzeAscii(QString input);
 
 signals:
     void resultChanged();
+    void radixConversionChanged();
     void breakdownChanged();
     void asciiResultChanged();
     void bitsStringChanged();
@@ -77,6 +82,7 @@ signals:
 
 private:
     void setResult(int value);
+    void setRadixConversion(const QVariantMap &value);
     void setBreakdown(const QVariantMap &value);
     void setAsciiResult(bool value);
     void setBitsString(const QString &value);
@@ -86,6 +92,7 @@ private:
 
     int m_result = 0;
     QVariantMap m_radixValues;
+    QVariantMap m_radixConversion;
     QVariantMap m_breakdown;
     FloatBreakdownModel m_breakdownModel;
     bool m_asciiResult = false;

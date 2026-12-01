@@ -9,7 +9,17 @@ Page {
 
     title: "ЛР2 — Вхождение точки в область"
 
+    property real defaultAxisMin: -5
+    property real defaultAxisMax: 5
+    // Ограничение от мусорных диапазонов (±61000), но свободный зум разрешён.
+    property real minAxisSpan: 0.2
+    property real maxAxisSpan: 500
+    property int scanStepPx: 3
+    // Запас вокруг видимого диапазона, чтобы при панорамировании не было пустых краёв.
+    property real scanMarginFactor: 0.2
+
     property string inputError: ""
+    property var regionBands: []
 
     Lab2Controller {
         id: controller
@@ -17,20 +27,31 @@ Page {
         pointX: xField.text
         pointY: yField.text
 
-        onRegionPointsChanged: root.fillRegion()
-        // Контур пересчитывается в C++ только при изменении выражения.
-        // Ресайз окна не вызывает ни пересчёта, ни перерисовки точек.
-        onRegionContourChanged: root.fillRegionContour()
+        onRegionContourChanged: root.refreshRegionPixels()
         onPointXChanged: root.updatePoint()
         onPointYChanged: root.updatePoint()
     }
 
-    // Защита от пересчёта на каждую нажатую клавишу: геометрия области
-    // обновляется с небольшой задержкой и только если текст действительно изменился.
+    Connections {
+        target: Theme
+        function onColorsChanged() {
+            regionCanvas.requestPaint()
+            chart.update()
+        }
+    }
+
     Timer {
         id: contourDebounce
         interval: 250
         onTriggered: controller.regionExpression = exprField.text
+    }
+
+    // Короткий debounce для зума/панорамирования/ресайза; устаревшие результаты
+    // отбрасываются в контроллере по снимку запроса.
+    Timer {
+        id: rangeDebounce
+        interval: 40
+        onTriggered: root.commitAxisRange()
     }
 
     background: Rectangle { color: Theme.backgroundColor }
@@ -42,34 +63,109 @@ Page {
         font.bold: true
     }
 
-    function fillRegion() {
-        upperBoundary.clear()
-        lowerBoundary.clear()
-        const points = controller.regionPoints
-        for (var i = 0; i < points.length; ++i) {
-            upperBoundary.append(points[i].x, points[i].yUpper)
-            lowerBoundary.append(points[i].x, points[i].yLower)
+    function initScanResolution() {
+        const h = chart.plotArea.height > 0 ? chart.plotArea.height : regionCanvas.height
+        const w = chart.plotArea.width > 0 ? chart.plotArea.width : regionCanvas.width
+        controller.regionScanRows = Math.max(80, Math.round(h / scanStepPx))
+        controller.regionScanColumns = Math.max(120, Math.round(w / scanStepPx))
+    }
+
+    function resetAxes() {
+        axisX.min = defaultAxisMin
+        axisX.max = defaultAxisMax
+        axisY.min = defaultAxisMin
+        axisY.max = defaultAxisMax
+        rangeDebounce.stop()
+        root.commitAxisRange()
+    }
+
+    function visibleRangeWithMargin() {
+        const xSpan = Math.max(minAxisSpan, axisX.max - axisX.min)
+        const ySpan = Math.max(minAxisSpan, axisY.max - axisY.min)
+        return {
+            xMin: axisX.min - xSpan * scanMarginFactor,
+            xMax: axisX.max + xSpan * scanMarginFactor,
+            yMin: axisY.min - ySpan * scanMarginFactor,
+            yMax: axisY.max + ySpan * scanMarginFactor
         }
     }
 
-    // Один замкнутый контур: две границы AreaSeries образуют сплошной полигон,
-    // а линии границ рисуются отдельными сериями нормальной толщины.
-    function fillRegionContour() {
-        expressionUpper.clear()
-        expressionLower.clear()
-        const points = controller.regionContour
-        for (let i = 0; i < points.length; ++i) {
-            const p = points[i]
-            if (!isFinite(p.yUpper) || !isFinite(p.yLower))
-                continue
-            expressionUpper.append(p.x, p.yUpper)
-            expressionLower.append(p.x, p.yLower)
+    function niceStep(span) {
+        const raw = Math.max(1e-12, span) / 8
+        const pow10 = Math.pow(10, Math.floor(Math.log10(raw)))
+        const frac = raw / pow10
+        const nice = frac <= 1 ? 1 : (frac <= 2 ? 2 : (frac <= 5 ? 5 : 10))
+        return nice * pow10
+    }
+
+    function updateAxisTicks() {
+        axisX.tickInterval = niceStep(axisX.max - axisX.min)
+        axisY.tickInterval = niceStep(axisY.max - axisY.min)
+    }
+
+    // Диапазон сканирования всегда следует за видимым. Защита только от мусора.
+    function commitAxisRange() {
+        const values = [axisX.min, axisX.max, axisY.min, axisY.max]
+        const sane = values.every(function(value) { return isFinite(value) })
+        const xSpan = axisX.max - axisX.min
+        const ySpan = axisY.max - axisY.min
+        if (!sane || xSpan <= 0 || ySpan <= 0
+                || xSpan > maxAxisSpan || ySpan > maxAxisSpan) {
+            axisX.min = defaultAxisMin
+            axisX.max = defaultAxisMax
+            axisY.min = defaultAxisMin
+            axisY.max = defaultAxisMax
+            rangeDebounce.stop()
         }
+        root.updateAxisTicks()
+        const r = root.visibleRangeWithMargin()
+        controller.regionXMin = r.xMin
+        controller.regionXMax = r.xMax
+        controller.regionYMin = r.yMin
+        controller.regionYMax = r.yMax
+        root.refreshRegionPixels()
+    }
+
+    function scheduleRangeUpdate() {
+        rangeDebounce.restart()
+        // Пока идёт пересчёт, старый контур в координатах данных перепроецируется
+        // в новый видимый диапазон — холст не очищается до пустого.
+        Qt.callLater(root.refreshRegionPixels)
+    }
+
+    function refreshRegionPixels() {
+        if (!chart || !pointSeries)
+            return
+
+        const result = []
+        const bands = controller.regionContour
+        for (let i = 0; i < bands.length; ++i) {
+            const upper = []
+            const lower = []
+            const bandUpper = bands[i].upper
+            const bandLower = bands[i].lower
+            for (let j = 0; j < bandUpper.length; ++j) {
+                const right = chart.mapToPosition(Qt.point(bandUpper[j].x, bandUpper[j].y), pointSeries)
+                const left = chart.mapToPosition(Qt.point(bandLower[j].x, bandLower[j].y), pointSeries)
+                if (isFinite(right.x) && isFinite(right.y))
+                    upper.push({ x: right.x, y: right.y })
+                if (isFinite(left.x) && isFinite(left.y))
+                    lower.push({ x: left.x, y: left.y })
+            }
+            if (upper.length >= 2 && lower.length >= 2)
+                result.push({ upper: upper, lower: lower })
+        }
+        root.regionBands = result
+        regionCanvas.requestPaint()
     }
 
     function updatePoint() {
         pointSeries.clear()
-        pointSeries.append(controller.pointX, controller.pointY)
+        const px = controller.pointX
+        const py = controller.pointY
+        if (!isFinite(px) || !isFinite(py) || Math.abs(px) > 1e6 || Math.abs(py) > 1e6)
+            return
+        pointSeries.append(px, py)
     }
 
     function check() {
@@ -81,8 +177,6 @@ Page {
             return
         }
         root.inputError = ""
-        // Кнопка «Проверить» должна использовать самый свежий текст, даже если
-        // таймер debounce ещё не сработал.
         controller.regionExpression = exprField.text
         controller.check()
     }
@@ -98,15 +192,16 @@ Page {
         exprField.validate()
         root.inputError = ""
         controller.regionExpression = exprField.text
+        root.resetAxes()
         controller.check()
     }
 
     Component.onCompleted: {
         exprField.text = controller.regionExpression
-        root.fillRegion()
-        root.fillRegionContour()
         root.updatePoint()
         controller.check()
+        root.commitAxisRange()
+        Qt.callLater(root.initScanResolution)
     }
 
     ColumnLayout {
@@ -118,11 +213,7 @@ Page {
             id: presetBar
             Layout.fillWidth: true
             labId: "lab2"
-            currentPayload: ({
-                x: xField.text,
-                y: yField.text,
-                expression: exprField.text
-            })
+            currentPayload: ({ x: xField.text, y: yField.text, expression: exprField.text })
             onPresetLoaded: function(payload) { root.applyPayload(payload) }
         }
 
@@ -171,7 +262,8 @@ Page {
             Layout.fillWidth: true
             text: root.inputError.length > 0 ? root.inputError : controller.resultText
             font.pixelSize: 15
-            color: root.inputError.length > 0 ? Theme.errorColor : Theme.textColor
+            color: root.inputError.length > 0 ? Theme.errorColor
+                   : (controller.inside ? Theme.successColor : Theme.errorColor)
             wrapMode: Text.Wrap
         }
 
@@ -180,7 +272,7 @@ Page {
             spacing: 12
 
             Label {
-                text: "Поддержка выражений: ||, &&, !, ? :, x, y, pi, e"
+                text: "Поддержка выражений: ||, &&, !, ? :, <, >, <=, >=, x, y, pi, e"
                 color: Theme.secondaryTextColor
                 font.pixelSize: 12
                 Layout.fillWidth: true
@@ -188,7 +280,7 @@ Page {
 
             Button {
                 text: "Сбросить масштаб"
-                onClicked: chart.zoomReset()
+                onClicked: root.resetAxes()
             }
         }
 
@@ -205,100 +297,180 @@ Page {
                 Layout.minimumWidth: 360
                 Layout.minimumHeight: 280
                 antialiasing: true
-                title: "Область и проверяемая точка"
-                titleColor: Theme.textColor
+                legend.visible: false
                 backgroundColor: Theme.surfaceColor
-                legend.labelColor: Theme.textColor
+                plotAreaColor: Theme.backgroundColor
+                title: ""
+
+                onWidthChanged: Qt.callLater(root.refreshRegionPixels)
+                onHeightChanged: Qt.callLater(root.refreshRegionPixels)
+                onPlotAreaChanged: Qt.callLater(root.refreshRegionPixels)
 
                 ValueAxis {
                     id: axisX
-                    min: -1.5
-                    max: 1.5
-                    titleText: "x"
+                    min: defaultAxisMin
+                    max: defaultAxisMax
+                    tickType: ValueAxis.TicksDynamic
+                    tickAnchor: 0
+                    labelFormat: "%g"
                     labelsColor: Theme.chartLabelColor
                     gridLineColor: Theme.chartGridColor
+                    color: Theme.chartAxisColor
+                    lineVisible: true
                 }
 
                 ValueAxis {
                     id: axisY
-                    min: -1.5
-                    max: 1.5
-                    titleText: "y"
+                    min: defaultAxisMin
+                    max: defaultAxisMax
+                    tickType: ValueAxis.TicksDynamic
+                    tickAnchor: 0
+                    labelFormat: "%g"
                     labelsColor: Theme.chartLabelColor
                     gridLineColor: Theme.chartGridColor
+                    color: Theme.chartAxisColor
+                    lineVisible: true
                 }
 
-                //AreaSeries {
-                //    id: regionSeries
-                //    objectName: "regionSeries"
-                //    name: "Область (классическая)"
-                //    axisX: axisX
-                //    axisY: axisY
-                //    color: Theme.accentSoftColor
-                //    borderColor: Theme.chartLineBlue
-
-                //    upperSeries: LineSeries {
-                //        id: upperBoundary
-                //        axisX: axisX
-                //        axisY: axisY
-                //        color: Theme.chartLineBlue
-                //        width: 2
-                //    }
-
-                //    lowerSeries: LineSeries {
-                //        id: lowerBoundary
-                //        axisX: axisX
-                //        axisY: axisY
-                //        color: Theme.chartLineBlue
-                //        width: 2
-                //    }
-                //}
-
-                // Заливка области по выражению — цельный полигон (AreaSeries),
-                // а не множество точек. Границы — отдельные линии обычной толщины.
-                AreaSeries {
-                    id: expressionRegionSeries
-                    objectName: "expressionRegion"
-                    name: "Область по выражению"
-                    axisX: axisX
-                    axisY: axisY
-                    color: Theme.accentSoftColor
-                    borderColor: Theme.accentSoftColor
-
-                    upperSeries: LineSeries {
-                        id: expressionUpper
-                        axisX: axisX
-                        axisY: axisY
-                        color: Theme.chartLineGreen
-                        width: 2
-                    }
-
-                    lowerSeries: LineSeries {
-                        id: expressionLower
-                        axisX: axisX
-                        axisY: axisY
-                        color: Theme.chartLineGreen
-                        width: 2
-                    }
+                Connections {
+                    target: axisX
+                    function onMinChanged() { root.scheduleRangeUpdate() }
+                    function onMaxChanged() { root.scheduleRangeUpdate() }
+                }
+                Connections {
+                    target: axisY
+                    function onMinChanged() { root.scheduleRangeUpdate() }
+                    function onMaxChanged() { root.scheduleRangeUpdate() }
                 }
 
                 ScatterSeries {
                     id: pointSeries
                     objectName: "pointSeries"
-                    name: "Точка"
                     axisX: axisX
                     axisY: axisY
-                    color: Theme.chartLineRed
-                    markerSize: 14
+                    color: controller.inside ? Theme.successColor : Theme.errorColor
+                    borderColor: Theme.surfaceColor
+                    borderWidth: 1
+                    markerSize: 10
+                }
+
+                Canvas {
+                    id: regionCanvas
+                    objectName: "expressionRegion"
+                    x: chart.plotArea.x
+                    y: chart.plotArea.y
+                    width: chart.plotArea.width
+                    height: chart.plotArea.height
+                    clip: true
+                    renderTarget: Canvas.Image
+
+                    onPaint: function(region) {
+                        const ctx = getContext("2d")
+                        ctx.clearRect(0, 0, width, height)
+
+                        const bands = root.regionBands
+                        if (bands.length === 0)
+                            return
+
+                        // Один Path для всех полос: один fill() исключает тёмные швы
+                        // от перекрытия полупрозрачных контуров.
+                        ctx.save()
+                        ctx.beginPath()
+                        for (let i = 0; i < bands.length; ++i) {
+                            const upper = bands[i].upper
+                            const lower = bands[i].lower
+                            if (upper.length < 2 || lower.length < 2)
+                                continue
+
+                            // Координаты уже в пикселях plotArea (mapToPosition от chart).
+                            ctx.moveTo(upper[0].x - chart.plotArea.x, upper[0].y - chart.plotArea.y)
+                            for (let j = 1; j < upper.length; ++j)
+                                ctx.lineTo(upper[j].x - chart.plotArea.x, upper[j].y - chart.plotArea.y)
+                            for (let j = lower.length - 1; j >= 0; --j)
+                                ctx.lineTo(lower[j].x - chart.plotArea.x, lower[j].y - chart.plotArea.y)
+                            ctx.closePath()
+                        }
+                        ctx.fillStyle = Qt.rgba(Theme.accentColor.r,
+                                                Theme.accentColor.g,
+                                                Theme.accentColor.b, 0.28)
+                        ctx.fill()
+
+                        ctx.strokeStyle = Theme.accentColor
+                        ctx.lineWidth = 2.2
+                        ctx.lineJoin = "round"
+                        ctx.lineCap = "round"
+                        ctx.setLineDash(controller.regionDashedBorder ? [8, 6] : [])
+                        for (let i = 0; i < bands.length; ++i) {
+                            const upper = bands[i].upper
+                            const lower = bands[i].lower
+                            if (upper.length < 2 || lower.length < 2)
+                                continue
+                            ctx.beginPath()
+                            ctx.moveTo(upper[0].x - chart.plotArea.x, upper[0].y - chart.plotArea.y)
+                            for (let j = 1; j < upper.length; ++j)
+                                ctx.lineTo(upper[j].x - chart.plotArea.x, upper[j].y - chart.plotArea.y)
+                            ctx.stroke()
+                            ctx.beginPath()
+                            ctx.moveTo(lower[0].x - chart.plotArea.x, lower[0].y - chart.plotArea.y)
+                            for (let j = 1; j < lower.length; ++j)
+                                ctx.lineTo(lower[j].x - chart.plotArea.x, lower[j].y - chart.plotArea.y)
+                            ctx.stroke()
+                        }
+                        ctx.restore()
+                    }
+                }
+
+                Label {
+                    x: chart.plotArea.x + 8
+                    y: chart.plotArea.y + 6
+                    width: Math.max(0, chart.plotArea.width - 16)
+                    text: exprField.text.length > 0 ? exprField.text : controller.regionExpression
+                    elide: Text.ElideRight
+                    font.pixelSize: 12
+                    color: Theme.secondaryTextColor
+                    z: 2
                 }
 
                 MouseArea {
                     anchors.fill: parent
+                    property point lastPos
+                    property bool panning: false
+
+                    onPressed: function(mouse) {
+                        lastPos = Qt.point(mouse.x, mouse.y)
+                        panning = true
+                    }
+                    onPositionChanged: function(mouse) {
+                        if (!panning)
+                            return
+                        const dx = mouse.x - lastPos.x
+                        const dy = mouse.y - lastPos.y
+                        chart.scrollLeft(dx)
+                        chart.scrollUp(dy)
+                        lastPos = Qt.point(mouse.x, mouse.y)
+                    }
+                    onReleased: panning = false
+                    onCanceled: panning = false
                     onWheel: function(wheel) {
-                        if (wheel.angleDelta.y > 0)
-                            chart.zoomIn()
-                        else
-                            chart.zoomOut()
+                        const spanX = axisX.max - axisX.min
+                        const spanY = axisY.max - axisY.min
+                        const anchor = Qt.point(wheel.x, wheel.y)
+                        const before = chart.mapToValue(anchor, pointSeries)
+                        if (wheel.angleDelta.y > 0) {
+                            if (spanX > minAxisSpan && spanY > minAxisSpan) {
+                                axisX.min = before.x - (before.x - axisX.min) / 1.15
+                                axisX.max = before.x + (axisX.max - before.x) / 1.15
+                                axisY.min = before.y - (before.y - axisY.min) / 1.15
+                                axisY.max = before.y + (axisY.max - before.y) / 1.15
+                            }
+                        } else {
+                            if (spanX < maxAxisSpan && spanY < maxAxisSpan) {
+                                axisX.min = before.x - (before.x - axisX.min) * 1.15
+                                axisX.max = before.x + (axisX.max - before.x) * 1.15
+                                axisY.min = before.y - (before.y - axisY.min) * 1.15
+                                axisY.max = before.y + (axisY.max - before.y) * 1.15
+                            }
+                        }
                         wheel.accepted = true
                     }
                 }

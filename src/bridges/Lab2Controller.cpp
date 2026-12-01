@@ -1,71 +1,63 @@
 #include "Lab2Controller.h"
 
 #include <cmath>
-#include <limits>
 
-#include <QVariantList>
 #include <QVariantMap>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include "core/labs/lab2/Lab2Algo.h"
+#include "core/labs/lab2/RegionContourAlgo.h"
 
 namespace {
-constexpr double kPi = 3.14159265358979323846;
-constexpr int kArcSegments = 80;
 
-// Область задаётся на координатах графика [-1.5, 1.5].
-constexpr double kViewMin = -1.5;
-constexpr double kViewMax = 1.5;
-constexpr int kContourXSamples = 121;
-constexpr int kContourYSamples = 121;
-
-QVariantList computeRegionContour(const QString &expression)
+QVariantMap point(double x, double y)
 {
-    QVariantList contour;
-    if (expression.trimmed().isEmpty()) {
-        return contour;
-    }
+    QVariantMap result;
+    result.insert(QStringLiteral("x"), x);
+    result.insert(QStringLiteral("y"), y);
+    return result;
+}
 
-    const double nan = std::numeric_limits<double>::quiet_NaN();
-    const double xStep = (kViewMax - kViewMin) / static_cast<double>(kContourXSamples - 1);
-    const double yStep = (kViewMax - kViewMin) / static_cast<double>(kContourYSamples - 1);
-    contour.reserve(kContourXSamples);
-
-    for (int ix = 0; ix < kContourXSamples; ++ix) {
-        const double x = kViewMin + xStep * ix;
-        double lower = nan;
-        double upper = nan;
-        for (int iy = 0; iy < kContourYSamples; ++iy) {
-            const double y = kViewMin + yStep * iy;
-            bool inside = false;
-            QString error;
-            if (Lab2Algo::evaluateExpression(expression, x, y, inside, error) && inside) {
-                if (std::isnan(lower)) {
-                    lower = y;
-                }
-                upper = y;
-            }
+QVariantList bandsToVariantList(const QVector<RegionBand> &bands)
+{
+    QVariantList result;
+    result.reserve(bands.size());
+    for (const RegionBand &band : bands) {
+        QVariantList upper;
+        QVariantList lower;
+        upper.reserve(band.upper.size());
+        lower.reserve(band.lower.size());
+        for (const QPointF &p : band.upper) {
+            upper.append(point(p.x(), p.y()));
         }
-
-        QVariantMap point;
-        point.insert(QStringLiteral("x"), x);
-        point.insert(QStringLiteral("yLower"), lower);
-        point.insert(QStringLiteral("yUpper"), upper);
-        contour.append(point);
+        for (const QPointF &p : band.lower) {
+            lower.append(point(p.x(), p.y()));
+        }
+        if (upper.isEmpty() || lower.isEmpty()) {
+            continue;
+        }
+        QVariantMap item;
+        item.insert(QStringLiteral("upper"), QVariant::fromValue(upper));
+        item.insert(QStringLiteral("lower"), QVariant::fromValue(lower));
+        result.append(item);
     }
-    return contour;
+    return result;
+}
+
+// Вся тяжёлая работа — в worker-потоке: сканирование строк и бисекция границ.
+RegionScanResult computeRegionContour(const RegionScanRequest &request)
+{
+    return RegionContourAlgo::scan(request);
 }
 
 } // namespace
 
 Lab2Controller::Lab2Controller(QObject *parent)
     : QObject(parent)
-    , m_regionPoints(buildRegionPoints())
     , m_resultText(QStringLiteral("Введите координаты и нажмите «Проверить»"))
 {
-    connect(&m_contourWatcher, &QFutureWatcher<QVariantList>::finished,
+    connect(&m_contourWatcher, &QFutureWatcher<RegionScanResult>::finished,
             this, &Lab2Controller::onContourReady);
-    // Первый (и единственный при неизменном выражении) расчёт контура.
     scheduleContourRebuild();
 }
 
@@ -75,44 +67,23 @@ Lab2Controller::~Lab2Controller()
     m_contourWatcher.waitForFinished();
 }
 
-double Lab2Controller::pointX() const
-{
-    return m_pointX;
-}
-
-double Lab2Controller::pointY() const
-{
-    return m_pointY;
-}
-
-bool Lab2Controller::inside() const
-{
-    return m_inside;
-}
-
-QVariantList Lab2Controller::regionPoints() const
-{
-    return m_regionPoints;
-}
-
-QVariantList Lab2Controller::regionContour() const
-{
-    return m_regionContour;
-}
-
-QString Lab2Controller::regionExpression() const
-{
-    return m_regionExpression;
-}
-
-QString Lab2Controller::resultText() const
-{
-    return m_resultText;
-}
+double Lab2Controller::pointX() const { return m_pointX; }
+double Lab2Controller::pointY() const { return m_pointY; }
+bool Lab2Controller::inside() const { return m_inside; }
+QVariantList Lab2Controller::regionContour() const { return m_regionContour; }
+bool Lab2Controller::regionDashedBorder() const { return m_regionDashedBorder; }
+QString Lab2Controller::regionExpression() const { return m_regionExpression; }
+double Lab2Controller::regionXMin() const { return m_xMin; }
+double Lab2Controller::regionXMax() const { return m_xMax; }
+double Lab2Controller::regionYMin() const { return m_yMin; }
+double Lab2Controller::regionYMax() const { return m_yMax; }
+int Lab2Controller::regionScanRows() const { return m_scanRows; }
+int Lab2Controller::regionScanColumns() const { return m_scanColumns; }
+QString Lab2Controller::resultText() const { return m_resultText; }
 
 void Lab2Controller::setPointX(double value)
 {
-    if (m_pointX == value) {
+    if (!std::isfinite(value) || m_pointX == value) {
         return;
     }
     m_pointX = value;
@@ -121,7 +92,7 @@ void Lab2Controller::setPointX(double value)
 
 void Lab2Controller::setPointY(double value)
 {
-    if (m_pointY == value) {
+    if (!std::isfinite(value) || m_pointY == value) {
         return;
     }
     m_pointY = value;
@@ -135,41 +106,126 @@ void Lab2Controller::setRegionExpression(const QString &value)
     }
     m_regionExpression = value;
     emit regionExpressionChanged();
-    // Пересчёт контура запускается только при реальном изменении выражения;
-    // изменение размера окна сюда никогда не попадает.
     scheduleContourRebuild();
+}
+
+void Lab2Controller::setRegionXMin(double value)
+{
+    if (!std::isfinite(value) || m_xMin == value) {
+        return;
+    }
+    m_xMin = value;
+    emit regionRangeChanged();
+    scheduleContourRebuild();
+}
+
+void Lab2Controller::setRegionXMax(double value)
+{
+    if (!std::isfinite(value) || m_xMax == value) {
+        return;
+    }
+    m_xMax = value;
+    emit regionRangeChanged();
+    scheduleContourRebuild();
+}
+
+void Lab2Controller::setRegionYMin(double value)
+{
+    if (!std::isfinite(value) || m_yMin == value) {
+        return;
+    }
+    m_yMin = value;
+    emit regionRangeChanged();
+    scheduleContourRebuild();
+}
+
+void Lab2Controller::setRegionYMax(double value)
+{
+    if (!std::isfinite(value) || m_yMax == value) {
+        return;
+    }
+    m_yMax = value;
+    emit regionRangeChanged();
+    scheduleContourRebuild();
+}
+
+void Lab2Controller::setRegionScanRows(int value)
+{
+    if (value < 2 || m_scanRows == value) {
+        return;
+    }
+    m_scanRows = value;
+    emit regionScanChanged();
+    scheduleContourRebuild();
+}
+
+void Lab2Controller::setRegionScanColumns(int value)
+{
+    if (value < 2 || m_scanColumns == value) {
+        return;
+    }
+    m_scanColumns = value;
+    emit regionScanChanged();
+    scheduleContourRebuild();
+}
+
+RegionScanRequest Lab2Controller::currentRequest() const
+{
+    RegionScanRequest request;
+    request.expression = m_regionExpression;
+    request.xMin = m_xMin;
+    request.xMax = m_xMax;
+    request.yMin = m_yMin;
+    request.yMax = m_yMax;
+    request.rows = m_scanRows;
+    request.columns = m_scanColumns;
+    return request;
 }
 
 void Lab2Controller::scheduleContourRebuild()
 {
-    if (m_regionExpression == m_contourExpression) {
+    const RegionScanRequest request = currentRequest();
+    if (request.xMin >= request.xMax || request.yMin >= request.yMax) {
         return;
     }
-    m_contourExpression = m_regionExpression;
     if (m_contourRunning) {
-        // Новый запрос будет обработан по завершении текущего (см. onContourReady).
+        // Новый запрос будет запущен по завершении текущего (onContourReady).
+        m_requested = request;
         return;
     }
+    if (m_requested == request) {
+        return;
+    }
+    m_requested = request;
+    startContourComputation();
+}
 
+void Lab2Controller::startContourComputation()
+{
     m_contourRunning = true;
-    m_computingExpression = m_contourExpression;
-    auto future = QtConcurrent::run(computeRegionContour, m_computingExpression);
+    m_computing = m_requested;
+    auto future = QtConcurrent::run(computeRegionContour, m_computing);
     m_contourWatcher.setFuture(future);
 }
 
 void Lab2Controller::onContourReady()
 {
     m_contourRunning = false;
-    const QString computedExpression = m_computingExpression;
-    const QVariantList points = m_contourWatcher.result();
+    const RegionScanRequest computed = m_computing;
+    const RegionScanResult scanResult = m_contourWatcher.result();
+    const QVariantList bands = bandsToVariantList(scanResult.bands);
 
-    // Не применять устаревший результат, если пока считался контур пользователь
-    // успел изменить выражение.
-    if (computedExpression == m_regionExpression) {
-        setRegionContour(points);
-    }
-    if (m_contourExpression != computedExpression) {
-        scheduleContourRebuild();
+    if (computed == currentRequest()) {
+        setRegionContour(bands, scanResult.dashedBorder);
+    } else {
+        // Запрос за время расчёта изменился: m_requested уже содержит актуальный
+        // снимок, поэтому запускаем его напрямую. Вызов scheduleContourRebuild()
+        // здесь ничего не запустил бы из-за совпадения с m_requested.
+        const RegionScanRequest latest = currentRequest();
+        m_requested = latest;
+        if (latest.xMin < latest.xMax && latest.yMin < latest.yMax) {
+            startContourComputation();
+        }
     }
 }
 
@@ -261,40 +317,13 @@ QString Lab2Controller::sourceCode() const
         "}\n");
 }
 
-QVariantList Lab2Controller::buildRegionPoints()
+void Lab2Controller::setRegionContour(const QVariantList &bands, bool dashedBorder)
 {
-    // Для каждого x из [0, 1] область ограничена снизу четвертью окружности,
-    // сверху — прямой y = 1. Эти точки сразу годятся для двух серий AreaSeries.
-    QVariantList points;
-    points.reserve(kArcSegments + 1);
-    for (int i = 0; i <= kArcSegments; ++i) {
-        double x = 0.0;
-        double lower = -1.0;
-        if (i == kArcSegments) {
-            x = 1.0;
-            lower = 0.0;
-        } else if (i > 0) {
-            const double angle = -kPi / 2.0 + (kPi / 2.0) * i / kArcSegments;
-            x = std::cos(angle);
-            lower = std::sin(angle);
-        }
-
-        QVariantMap point;
-        point.insert(QStringLiteral("x"), x);
-        point.insert(QStringLiteral("y"), lower);
-        point.insert(QStringLiteral("yLower"), lower);
-        point.insert(QStringLiteral("yUpper"), 1.0);
-        points.append(point);
-    }
-    return points;
-}
-
-void Lab2Controller::setRegionContour(const QVariantList &points)
-{
-    if (m_regionContour == points) {
+    if (m_regionContour == bands && m_regionDashedBorder == dashedBorder) {
         return;
     }
-    m_regionContour = points;
+    m_regionContour = bands;
+    m_regionDashedBorder = dashedBorder;
     emit regionContourChanged();
 }
 

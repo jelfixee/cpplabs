@@ -8,6 +8,7 @@
 #include "core/labs/lab4/AsciiCategoryAlgo.h"
 #include "core/labs/lab4/FloatBitsAlgo.h"
 #include "core/labs/lab4/HexWidthAlgo.h"
+#include "core/labs/lab4/RadixConversionAlgo.h"
 
 namespace {
 QString kindText(FloatBreakdown::Kind kind)
@@ -145,6 +146,7 @@ Lab4Controller::Lab4Controller(QObject *parent)
 
 int Lab4Controller::result() const { return m_result; }
 QVariantMap Lab4Controller::radixValues() const { return m_radixValues; }
+QVariantMap Lab4Controller::radixConversion() const { return m_radixConversion; }
 QVariantMap Lab4Controller::breakdown() const { return m_breakdown; }
 QAbstractItemModel *Lab4Controller::breakdownModel()
 {
@@ -179,11 +181,46 @@ QString Lab4Controller::validateAscii(QString input) const
     return error;
 }
 
+QString Lab4Controller::validateRadixNumber(QString input) const
+{
+    const QString trimmed = input.trimmed();
+    if (trimmed.isEmpty()) {
+        return QStringLiteral("Введите число");
+    }
+    bool ok = false;
+    trimmed.toULongLong(&ok, 0);
+    if (!ok) {
+        return QStringLiteral("Введите целое число (можно 0x…)");
+    }
+    return {};
+}
+
 void Lab4Controller::computeHexWidth()
 {
     setResult(HexWidthAlgo::hexWidth());
     m_radixValues = HexWidthAlgo::radixValues();
     emit resultChanged();
+}
+
+void Lab4Controller::convertRadix(QString input, int base)
+{
+    bool ok = false;
+    const qulonglong value = input.trimmed().toULongLong(&ok, 0);
+    if (!ok || !RadixConversionAlgo::isSupportedBase(base)) {
+        QVariantMap result;
+        result.insert(QStringLiteral("ok"), false);
+        result.insert(QStringLiteral("error"), QStringLiteral("Некорректное число или основание"));
+        setRadixConversion(result);
+        return;
+    }
+
+    QVariantMap result;
+    result.insert(QStringLiteral("ok"), true);
+    result.insert(QStringLiteral("value"), value);
+    result.insert(QStringLiteral("base"), base);
+    result.insert(QStringLiteral("text"),
+                  RadixConversionAlgo::convert(static_cast<std::uint64_t>(value), base));
+    setRadixConversion(result);
 }
 
 void Lab4Controller::analyzeFloat(QString input)
@@ -258,6 +295,15 @@ void Lab4Controller::setResult(int value)
     if (m_result == value) return;
     m_result = value;
     emit resultChanged();
+}
+
+void Lab4Controller::setRadixConversion(const QVariantMap &value)
+{
+    if (m_radixConversion == value) {
+        return;
+    }
+    m_radixConversion = value;
+    emit radixConversionChanged();
 }
 
 void Lab4Controller::setBreakdown(const QVariantMap &value)

@@ -26,6 +26,7 @@ Page {
 
     Component.onCompleted: {
         controller.computeHexWidth()
+        controller.convertRadix(radixValueField.text, radixBaseCombo.currentValue)
         controller.analyzeFloat(floatField.text)
         controller.analyzeAscii(asciiField.text)
     }
@@ -33,7 +34,10 @@ Page {
     function applyPayload(payload) {
         if (payload.mode === "hex_digits") {
             tabBar.currentIndex = 0
+            if (payload.value !== undefined)
+                radixValueField.text = String(payload.value)
             controller.computeHexWidth()
+            controller.convertRadix(radixValueField.text, radixBaseCombo.currentValue)
             return
         }
         if (payload.mode === "ascii_category") {
@@ -106,55 +110,205 @@ Page {
                     }
                 }
 
-                Rectangle {
+                RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    color: Theme.surfaceColor
-                    border.color: Theme.borderColor
-                    radius: 4
+                    spacing: 12
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 16
-                        spacing: 12
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumWidth: 260
+                        color: Theme.surfaceColor
+                        border.color: Theme.borderColor
+                        radius: 4
 
-                        Label {
-                            text: "16-ричных разрядов в int"
-                            font.pixelSize: 18
-                            font.bold: true
-                            color: Theme.textColor
-                        }
-
-                        Label {
-                            id: hexResultLabel
-                            objectName: "hexResultLabel"
-                            text: controller.result + "  (16^" + controller.result + " = 2^32)"
-                            font.pixelSize: 30
-                            font.bold: true
-                            color: Theme.infoColor
-                        }
-
-                        Label {
-                            text: "8 разрядов × 4 бита = 32 бита"
-                            color: Theme.secondaryTextColor
-                            Layout.fillWidth: true
-                        }
-
-                        ScrollView {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            clip: true
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 16
+                            spacing: 10
 
                             Label {
-                                width: parent.width
+                                text: "16-ричных разрядов в int"
+                                font.pixelSize: 18
+                                font.bold: true
+                                color: Theme.textColor
+                            }
+
+                            Label {
+                                id: hexResultLabel
+                                objectName: "hexResultLabel"
+                                text: controller.result + "  (16^" + controller.result + " = 2^32)"
+                                font.pixelSize: 30
+                                font.bold: true
+                                color: Theme.infoColor
+                            }
+
+                            Label {
+                                text: "8 разрядов × 4 бита = 32 бита"
+                                color: Theme.secondaryTextColor
+                                Layout.fillWidth: true
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Label { text: "Число N:"; color: Theme.secondaryTextColor }
+                                ValidatedTextField {
+                                    id: radixValueField
+                                    objectName: "radixValueField"
+                                    Layout.fillWidth: true
+                                    text: "4294967295"
+                                    validatorCallback: function(text) { return controller.validateRadixNumber(text) }
+                                }
+                                ComboBox {
+                                    id: radixBaseCombo
+                                    objectName: "radixBaseCombo"
+                                    Layout.preferredWidth: 155
+                                    textRole: "name"
+                                    valueRole: "base"
+                                    currentIndex: 3
+                                    model: ListModel {
+                                        ListElement { name: "2 — двоичная"; base: 2 }
+                                        ListElement { name: "8 — восьмеричная"; base: 8 }
+                                        ListElement { name: "10 — десятичная"; base: 10 }
+                                        ListElement { name: "16 — шестнадцатеричная"; base: 16 }
+                                    }
+                                }
+                                Button {
+                                    text: "Перевести"
+                                    onClicked: {
+                                        if (radixValueField.validate())
+                                            controller.convertRadix(radixValueField.text, radixBaseCombo.currentValue)
+                                    }
+                                }
+                            }
+
+                            Label {
+                                objectName: "radixConversionLabel"
+                                Layout.fillWidth: true
                                 wrapMode: Text.WrapAnywhere
-                                font.family: "monospace"
-                                font.pixelSize: 12
-                                color: Theme.successColor
-                                text: "Двоичная:  " + (controller.radixValues["binary"] || "—") + "\n" +
-                                      "Восьмеричная: " + (controller.radixValues["octal"] || "—") + "\n" +
-                                      "Десятичная:  " + (controller.radixValues["decimal"] || "—") + "\n" +
-                                      "16-ричная:   " + (controller.radixValues["hexadecimal"] || "—")
+                                font.pixelSize: 13
+                                color: controller.radixConversion && controller.radixConversion.ok
+                                       ? Theme.successColor
+                                       : (controller.radixConversion && controller.radixConversion.error
+                                          ? Theme.errorColor : Theme.secondaryTextColor)
+                                text: controller.radixConversion && controller.radixConversion.ok
+                                      ? "Результат (основание " + controller.radixConversion.base + "): " + controller.radixConversion.text
+                                      : (controller.radixConversion && controller.radixConversion.error
+                                         ? controller.radixConversion.error
+                                         : "Введите число и выберите основание")
+                            }
+
+                            ScrollView {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+
+                                Label {
+                                    width: parent.width
+                                    wrapMode: Text.WrapAnywhere
+                                    font.family: "monospace"
+                                    font.pixelSize: 12
+                                    color: Theme.successColor
+                                    text: "Двоичная:  " + (controller.radixValues["binary"] || "—") + "\n" +
+                                          "Восьмеричная: " + (controller.radixValues["octal"] || "—") + "\n" +
+                                          "Десятичная:  " + (controller.radixValues["decimal"] || "—") + "\n" +
+                                          "16-ричная:   " + (controller.radixValues["hexadecimal"] || "—")
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: radixFlowPane
+                        Layout.preferredWidth: 300
+                        Layout.minimumWidth: 240
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        color: Theme.surfaceColor
+                        border.color: Theme.borderColor
+                        radius: 4
+                        clip: true
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 4
+
+                            Label {
+                                text: "Блок-схема перевода числа"
+                                font.bold: true
+                                font.pixelSize: 13
+                                color: Theme.textColor
+                            }
+
+                            Flickable {
+                                id: radixFlowView
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                contentWidth: Math.max(radixFlow.implicitWidth, radixFlow.width)
+                                contentHeight: radixFlow.implicitHeight
+                                clip: true
+
+                                ColumnLayout {
+                                    id: radixFlow
+                                    spacing: 2
+                                    width: Math.max(220, radixFlowView.width)
+
+                                    FlowBox { caption: "Начало"; boxColor: Theme.flowStartColor; Layout.alignment: Qt.AlignHCenter }
+                                    Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                    FlowBox { caption: "Ввод числа N"; Layout.alignment: Qt.AlignHCenter }
+                                    Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                    FlowBox {
+                                        caption: "Выбор системы: 2, 8, 10, 16"
+                                        boxColor: Theme.flowDecisionColor
+                                        Layout.alignment: Qt.AlignHCenter
+                                    }
+                                    Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                    FlowBox {
+                                        caption: "N == 0 ?"
+                                        decision: true
+                                        boxColor: Theme.flowDecisionColor
+                                        Layout.alignment: Qt.AlignHCenter
+                                    }
+                                    RowLayout {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        spacing: 12
+                                        Label { text: "да"; color: Theme.successColor; font.pixelSize: 11 }
+                                        Label { text: "нет"; color: Theme.errorColor; font.pixelSize: 11 }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        FlowBox {
+                                            Layout.fillWidth: true
+                                            caption: "Результат = \"0\""
+                                            boxColor: Theme.flowSuccessColor
+                                        }
+                                        FlowBox {
+                                            Layout.fillWidth: true
+                                            caption: "остаток = N % base;\nN = N / base"
+                                        }
+                                    }
+                                    Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                    FlowBox {
+                                        caption: "N > 0 ? (повтор деления)"
+                                        decision: true
+                                        boxColor: Theme.flowDecisionColor
+                                        Layout.alignment: Qt.AlignHCenter
+                                    }
+                                    RowLayout {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        spacing: 12
+                                        Label { text: "да → к делению"; color: Theme.warningColor; font.pixelSize: 11 }
+                                        Label { text: "нет"; color: Theme.errorColor; font.pixelSize: 11 }
+                                    }
+                                    FlowBox { caption: "Собрать остатки в обратном порядке"; Layout.alignment: Qt.AlignHCenter }
+                                    Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                    FlowBox { caption: "Вывод результата"; boxColor: Theme.flowStartColor; Layout.alignment: Qt.AlignHCenter }
+                                }
                             }
                         }
                     }
@@ -363,81 +517,176 @@ Page {
                     Layout.fillWidth: true
                 }
 
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumWidth: 240
+                        color: Theme.surfaceColor
+                        border.color: Theme.borderColor
+                        radius: 4
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 16
+                            spacing: 12
+
+                            Label {
+                                id: asciiResultLabel
+                                objectName: "asciiResultLabel"
+                                font.pixelSize: 18
+                                font.bold: true
+                                color: controller.asciiResult ? Theme.errorColor : Theme.successColor
+                                text: controller.asciiCode.length === 0 ? "—"
+                                      : (controller.asciiResult
+                                         ? "Категория: управляющий символ / DEL (YES)"
+                                         : "Категория: печатный символ (NO)")
+                            }
+
+                            Label {
+                                text: "Код ASCII: " + (controller.asciiCode.length > 0 ? controller.asciiCode : "—")
+                                color: Theme.textColor
+                                font.pixelSize: 14
+                            }
+
+                            Label {
+                                id: asciiBitsLabel
+                                objectName: "asciiBitsLabel"
+                                text: "Биты: " + (controller.bitsString.length > 0 ? controller.bitsString : "—")
+                                color: Theme.textColor
+                                font.pixelSize: 14
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                Repeater {
+                                    model: 8
+                                    delegate: Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 30
+                                        color: index < 3 ? Theme.bitSignColor : Theme.bitExponentColor
+                                        border.color: Theme.bitBorderColor
+                                        radius: 2
+
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: controller.bitsString.length === 8
+                                                  ? controller.bitsString.charAt(index) : ""
+                                            color: Theme.bitCellTextColor
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                        }
+                                    }
+                                }
+                            }
+
+                            Label {
+                                text: "YES, если старшие 3 бита == 000 или код == 127 (DEL)"
+                                color: Theme.secondaryTextColor
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                                font.pixelSize: 12
+                            }
+
+                            Item { Layout.fillHeight: true }
+                        }
+                    }
+
                 Rectangle {
+                    id: asciiFlowPane
+                    Layout.preferredWidth: 300
+                    Layout.minimumWidth: 240
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     color: Theme.surfaceColor
                     border.color: Theme.borderColor
                     radius: 4
+                    clip: true
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 16
-                        spacing: 12
+                        anchors.margins: 8
+                        spacing: 4
 
                         Label {
-                            id: asciiResultLabel
-                            objectName: "asciiResultLabel"
-                            font.pixelSize: 18
+                            text: "Блок-схема алгоритма ЛР4.3"
                             font.bold: true
-                            color: controller.asciiResult ? Theme.errorColor : Theme.successColor
-                            text: controller.asciiCode.length === 0 ? "—"
-                                  : (controller.asciiResult
-                                     ? "Категория: управляющий символ / DEL (YES)"
-                                     : "Категория: печатный символ (NO)")
-                        }
-
-                        Label {
-                            text: "Код ASCII: " + (controller.asciiCode.length > 0 ? controller.asciiCode : "—")
+                            font.pixelSize: 13
                             color: Theme.textColor
-                            font.pixelSize: 14
                         }
 
-                        Label {
-                            id: asciiBitsLabel
-                            objectName: "asciiBitsLabel"
-                            text: "Биты: " + (controller.bitsString.length > 0 ? controller.bitsString : "—")
-                            color: Theme.textColor
-                            font.pixelSize: 14
-                        }
-
-                        RowLayout {
+                        Flickable {
+                            id: asciiFlowView
                             Layout.fillWidth: true
-                            spacing: 2
+                            Layout.fillHeight: true
+                            contentWidth: Math.max(asciiFlow.implicitWidth, asciiFlow.width)
+                            contentHeight: asciiFlow.implicitHeight
+                            clip: true
 
-                            Repeater {
-                                model: 8
-                                delegate: Rectangle {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 30
-                                    color: index < 3 ? Theme.bitSignColor : Theme.bitExponentColor
-                                    border.color: Theme.bitBorderColor
-                                    radius: 2
+                            ColumnLayout {
+                                id: asciiFlow
+                                spacing: 2
+                                width: Math.max(220, asciiFlowView.width)
 
-                                    Label {
-                                        anchors.centerIn: parent
-                                        text: controller.bitsString.length === 8
-                                              ? controller.bitsString.charAt(index) : ""
-                                        color: Theme.bitCellTextColor
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                    }
+                                FlowBox { caption: "Начало"; boxColor: Theme.flowStartColor; Layout.alignment: Qt.AlignHCenter }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                FlowBox { caption: "Ввод: символ / 8 бит / код"; Layout.alignment: Qt.AlignHCenter }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                FlowBox { caption: "parseAsciiInput → код 0–127"; Layout.alignment: Qt.AlignHCenter }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                FlowBox {
+                                    caption: "Код ASCII?"
+                                    decision: true
+                                    boxColor: Theme.flowDecisionColor
+                                    Layout.alignment: Qt.AlignHCenter
                                 }
+                                RowLayout {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    spacing: 12
+                                    Label { text: "да"; color: Theme.successColor; font.pixelSize: 11 }
+                                    Label { text: "нет"; color: Theme.errorColor; font.pixelSize: 11 }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    FlowBox { Layout.fillWidth: true; caption: "Продолжить"; boxColor: Theme.flowSuccessColor }
+                                    FlowBox { Layout.fillWidth: true; caption: "Вывести ошибку"; boxColor: Theme.flowFailureColor }
+                                }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                FlowBox { caption: "bitsString: 8 бит, старшие 3"; Layout.alignment: Qt.AlignHCenter }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                FlowBox {
+                                    caption: "(код >> 5) == 0 ||\nкод == 127 ?"
+                                    decision: true
+                                    boxColor: Theme.flowDecisionColor
+                                    Layout.alignment: Qt.AlignHCenter
+                                }
+                                RowLayout {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    spacing: 12
+                                    Label { text: "да"; color: Theme.successColor; font.pixelSize: 11 }
+                                    Label { text: "нет"; color: Theme.errorColor; font.pixelSize: 11 }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    FlowBox { Layout.fillWidth: true; caption: "YES: управляющий / DEL"; boxColor: Theme.flowFailureColor }
+                                    FlowBox { Layout.fillWidth: true; caption: "NO: печатный"; boxColor: Theme.flowSuccessColor }
+                                }
+                                Rectangle { Layout.alignment: Qt.AlignHCenter; width: 2; height: 10; color: Theme.flowConnectorColor }
+                                FlowBox { caption: "Вывод результата"; boxColor: Theme.flowStartColor; Layout.alignment: Qt.AlignHCenter }
                             }
                         }
-
-                        Label {
-                            text: "YES, если старшие 3 бита == 000 или код == 127 (DEL)"
-                            color: Theme.secondaryTextColor
-                            wrapMode: Text.Wrap
-                            Layout.fillWidth: true
-                            font.pixelSize: 12
-                        }
-
-                        Item { Layout.fillHeight: true }
                     }
                 }
             }
         }
     }
+}
 }
