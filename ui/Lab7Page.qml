@@ -122,21 +122,60 @@ Page {
             }
         }
 
-        TextArea {
-            id: textArea
+        ScrollView {
+            id: textScroll
             Layout.fillWidth: true
-            Layout.preferredHeight: 80
-            Layout.minimumHeight: 60
-            placeholderText: "Введите текст или загрузите файл..."
-            wrapMode: Text.WrapAnywhere
-            color: Theme.textColor
-            selectedTextColor: Theme.selectedTextColor
-            selectionColor: Theme.selectionColor
+            Layout.preferredHeight: 100
+            Layout.minimumHeight: 70
+            clip: true
+
+            // Вертикальный ползунок, чтобы длинный текст можно было прокручивать.
+            ScrollBar.vertical: ScrollBar {
+                id: textScrollBar
+                parent: textScroll
+                x: textScroll.mirrored ? 0 : textScroll.width - width
+                y: textScroll.topPadding
+                height: textScroll.availableHeight
+                policy: ScrollBar.AsNeeded
+                visible: size < 1.0
+                width: 12
+                contentItem: Rectangle {
+                    implicitWidth: 6
+                    implicitHeight: 40
+                    radius: 3
+                    color: textScrollBar.pressed
+                           ? Theme.accentColor
+                           : (textScrollBar.hovered ? Theme.textColor
+                                                    : Theme.mutedTextColor)
+                }
+                background: Rectangle {
+                    implicitWidth: 6
+                    radius: 3
+                    color: Theme.surfaceColor
+                }
+            }
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
             background: Rectangle {
                 color: Theme.surfaceAltColor
                 border.color: Theme.borderColor
                 border.width: 1
                 radius: 3
+            }
+
+            TextArea {
+                id: textArea
+                width: textScroll.availableWidth
+                topPadding: 12
+                bottomPadding: 8
+                leftPadding: 10
+                rightPadding: 10
+                placeholderText: "Введите текст или загрузите файл..."
+                wrapMode: Text.WrapAnywhere
+                color: Theme.textColor
+                selectedTextColor: Theme.selectedTextColor
+                selectionColor: Theme.selectionColor
+                background: null
             }
         }
 
