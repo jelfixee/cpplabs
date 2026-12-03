@@ -94,8 +94,6 @@ qt_add_qml_module(labsuite_qml
         src/bridges/SettingsService.cpp
         src/bridges/Theme.h
         src/bridges/Theme.cpp
-        src/external/Cxx2FlowService.h
-        src/external/Cxx2FlowService.cpp
 )
 
 qt_add_resources(labsuite_qml "presets"
