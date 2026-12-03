@@ -41,7 +41,7 @@ sudo apt install git python3 python3-venv cmake build-essential \
 ### Linux
 
 ```bash
-git clone --recurse-submodules <URL репозитория>
+git clone --recurse-submodules https://github.com/jelfixee/cpplabs.git
 cd CPPLabs
 python3 build.py --run
 ```
@@ -49,7 +49,7 @@ python3 build.py --run
 ### Windows (PowerShell)
 
 ```powershell
-git clone --recurse-submodules <URL репозитория>
+git clone --recurse-submodules https://github.com/jelfixee/cpplabs.git
 cd CPPLabs
 python build.py --run
 ```
@@ -129,21 +129,11 @@ ctest --test-dir build --output-on-failure      # Windows: добавьте -C R
 $env:PATH = "$PWD\.deps\Qt\6.6.2\msvc2019_64\bin;$env:PATH"
 ```
 
-## Опциональные утилиты (блок-схемы)
-
-Если в вашей версии проекта блок-схемы строятся внешними утилитами, они нужны отдельно. Если утилит нет, приложение показывает упрощённую схему и сообщение об ошибке.
-
-- **Graphviz (`dot`)**: Linux — `sudo apt install graphviz`; Windows — установщик с [graphviz.org](https://graphviz.org/download/).
-- **cxx2flow**: релизы и исходники на [GitHub](https://github.com/Enter-tainer/cxx2flow).
-
-Добавьте их в `PATH` или укажите пути на странице «Настройки».
-
 ## Настройки приложения
 
 Страница **«Настройки»** в боковом меню:
 
 - тема: светлая или тёмная;
-- пути к `cxx2flow` и `dot` (по умолчанию имена команд из `PATH`).
 
 Настройки хранятся через `QSettings` (`LabSuite/LabSuite`).
 
@@ -165,16 +155,6 @@ $env:PATH = "$PWD\.deps\Qt\6.6.2\msvc2019_64\bin;$env:PATH"
 ├── .deps/            # Qt и venv, создаётся build.py (не в git)
 └── build/            # результаты сборки (не в git)
 ```
-
-## Частые проблемы
-
-- **Папка `QuickQanava/` пуста или сборка падает на линковке QuickQanava.** Выполните `git submodule update --init --recursive`.
-- **CMake не находит Qt.** Проверьте, что `CMAKE_PREFIX_PATH` указывает на `.deps/Qt/6.6.2/gcc_64` (Windows: `msvc2019_64`). Либо задайте `-DQt6_DIR=<путь>/lib/cmake/Qt6`.
-- **CMake находит не тот Qt или странные ошибки после смены настроек.** Выполните `python build.py --clean`: в `build/` могли остаться файлы от прошлой конфигурации.
-- **Приложение не запускается на Linux, ошибка про плагин `xcb`.** Установите `libxcb-cursor0` (Debian/Ubuntu).
-- **На Windows приложение падает из-за отсутствующих DLL.** Добавьте `bin` Qt в `PATH` (см. выше).
-- **Компилятор вылетает по нехватке памяти.** Уменьшите параллелизм: `python build.py --jobs 1`.
-- **`conan` или `cmake` не найдены.** Убедитесь, что CMake установлен и доступен в `PATH`. Conan ставится скриптом в `.deps/venv`.
 
 ## Заметки
 
