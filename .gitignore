@@ -3,6 +3,7 @@ venv
 graph.html
 notes.txt
 *.cmake
+.deps/
 # --- Артефакты сборки CMake ---
 build/
 CMakeCache.txt
