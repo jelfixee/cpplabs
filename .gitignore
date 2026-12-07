@@ -24,7 +24,6 @@ deactivate_conan*
 conan_toolchain.cmake
 cmakedeps_macros.cmake
 graph_info.json
-conanfile.py
 CMakeUserPresets.json
 CMakePresets.json
 
